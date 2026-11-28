@@ -1,6 +1,6 @@
 # OpenMicroDuck · Radxa Zero 3W Bring-up & Offline RL Notebook
 
-> An independent, reproducible field notebook for the JoyandAI/OpenMicroDuck build. Status: hardware communication verified; policy training **not yet executed**. Updated 2026-11-28. This is not an official upstream guide.
+> An independent, reproducible field notebook for the JoyandAI/OpenMicroDuck build. Status: hardware communication verified; offline PPO smoke test **completed**. Updated 2026-11-28. This is not an official upstream guide.
 
 ## Current status: measured on the actual robot
 
@@ -13,7 +13,7 @@
 | Zero Robot HAT bus | ✅ | Config `variant = "open_microduck"`, `driver = "hd1910"`, `port = "/dev/ttyS2"` |
 | All 15 servo IDs | ✅ | 10–14, 20–24, 30–34 responded to read-only Ping at 1 Mbps |
 | IMU bridge address | ✅ bus response | ID 200 responded; no functional IMU validation yet |
-| RL training | ⏳ | Planned on separate NVIDIA GPU Linux server |
+| RL training | ✅ smoke test | [64 environments × 5 PPO iterations on A100, seed 42](runs/2026-11-28-a100-smoke/README.md) |
 | Physical motion | ⛔ deferred | Robot shell is damaged; **do not initialize or actuate joints** |
 
 **Important finding:** Before connecting the correct 7.4 V 2S battery to the HAT servo power input, Ping discovered zero devices. After correct servo-bus power, the same script discovered 16 responding IDs (15 joint servos + probable IMU bridge). This is evidence for missing power as the prior root cause, not proof of locomotion readiness.
@@ -43,7 +43,7 @@ Independent offline pipeline: NVIDIA Linux server → MJLab/MuJoCo Warp + BAM HD
 
 ## Safety and provenance
 
-- This repository records **completed observations** separately from **proposed tests**. It does not claim that a PPO training run has completed.
+- This repository records **completed observations** separately from **proposed tests**. The A100 smoke run includes measured results and archived checkpoints.
 - Keep the physical robot unpowered for training. A broken mechanical shell means no `robotctl robot init`, no joint torque/motion experiments, and no policy-on-hardware tests.
 - Never connect 7.4–8.4 V to Radxa USB-C/5V GPIO pins. Verify battery connector polarity and HAT revision before applying power. Remove power before rewiring.
 - Do not store Wi-Fi passwords, SSH keys, token strings, private hostnames, or public-facing server credentials in Git.

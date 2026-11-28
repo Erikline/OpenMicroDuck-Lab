@@ -1,0 +1,380 @@
+Cloning into 'microduck_rl'...
+c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77
+The virtual environment was not created successfully because ensurepip is not
+available.  On Debian/Ubuntu systems, you need to install the python3-venv
+package using the following command.
+
+    apt install python3.12-venv
+
+You may need to use sudo with that command.  After installing the python3-venv
+package, recreate your virtual environment.
+
+Failing command: /home/students/OpenMicroDuck-Lab/bootstrap/bin/python3
+
+Error: Command '['/home/students/OpenMicroDuck-Lab/bootstrap/bin/python', '-m', 'ensurepip', '--upgrade', '--default-pip']' returned non-zero exit status 1.
+Collecting uv
+  Downloading uv-0.13.10-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (11 kB)
+Downloading uv-0.13.10-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (17.7 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.7/17.7 MB 29.9 MB/s  0:00:00
+Installing collected packages: uv
+Successfully installed uv-0.13.10
+uv 0.13.10 (x86_64-unknown-linux-gnu)
+repo root: /home/students/OpenMicroDuck-Lab/microduck_rl
+uv 0.13.10
+
+==> creating .venv (Python 3.12)
+Using CPython 3.12.3 interpreter at: /usr/bin/python3.12
+Creating virtual environment at: .venv
+Activate with: source .venv/bin/activate
+
+=== [1/15] torch==2.9.1
+Resolved 26 packages in 1.13s
+Downloading networkx (2.0MiB)
+Downloading sympy (6.0MiB)
+Downloading nvidia-cufft-cu12 (184.2MiB)
+Downloading nvidia-cusparse-cu12 (274.9MiB)
+Downloading nvidia-cuda-nvrtc-cu12 (84.0MiB)
+Downloading nvidia-curand-cu12 (60.7MiB)
+Downloading nvidia-cusparselt-cu12 (273.9MiB)
+Downloading nvidia-nvshmem-cu12 (118.9MiB)
+Downloading nvidia-nvjitlink-cu12 (37.4MiB)
+Downloading nvidia-cuda-cupti-cu12 (9.8MiB)
+Downloading nvidia-cudnn-cu12 (674.0MiB)
+Downloading triton (162.6MiB)
+Downloading torch (858.1MiB)
+Downloading nvidia-nccl-cu12 (307.4MiB)
+Downloading nvidia-cusolver-cu12 (255.1MiB)
+Downloading nvidia-cublas-cu12 (566.8MiB)
+ Downloaded networkx
+Downloading setuptools (1.1MiB)
+ Downloaded setuptools
+Downloading nvidia-cufile-cu12 (1.1MiB)
+ Downloaded nvidia-cufile-cu12
+ Downloaded sympy
+ Downloaded nvidia-cuda-cupti-cu12
+ Downloaded nvidia-nvjitlink-cu12
+ Downloaded nvidia-curand-cu12
+ Downloaded nvidia-cuda-nvrtc-cu12
+ Downloaded nvidia-nvshmem-cu12
+ Downloaded triton
+ Downloaded nvidia-cufft-cu12
+ Downloaded nvidia-cusolver-cu12
+ Downloaded nvidia-cusparselt-cu12
+ Downloaded nvidia-cusparse-cu12
+ Downloaded nvidia-nccl-cu12
+ Downloaded nvidia-cublas-cu12
+ Downloaded nvidia-cudnn-cu12
+ Downloaded torch
+Prepared 26 packages in 4m 56s
+Installed 26 packages in 261ms
+ + filelock==3.20.3
+ + fsspec==2026.1.0
+ + jinja2==3.1.6
+ + markupsafe==3.0.3
+ + mpmath==1.3.0
+ + networkx==3.6.1
+ + nvidia-cublas-cu12==12.8.4.1
+ + nvidia-cuda-cupti-cu12==12.8.90
+ + nvidia-cuda-nvrtc-cu12==12.8.93
+ + nvidia-cuda-runtime-cu12==12.8.90
+ + nvidia-cudnn-cu12==9.10.2.21
+ + nvidia-cufft-cu12==11.3.3.83
+ + nvidia-cufile-cu12==1.13.1.3
+ + nvidia-curand-cu12==10.3.9.90
+ + nvidia-cusolver-cu12==11.7.3.90
+ + nvidia-cusparse-cu12==12.5.8.93
+ + nvidia-cusparselt-cu12==0.7.1
+ + nvidia-nccl-cu12==2.27.5
+ + nvidia-nvjitlink-cu12==12.8.93
+ + nvidia-nvshmem-cu12==3.3.20
+ + nvidia-nvtx-cu12==12.8.90
+ + setuptools==80.9.0
+ + sympy==1.14.0
+ + torch==2.9.1
+ + triton==3.5.1
+ + typing-extensions==4.15.0
+
+=== [2/15] warp-lang==1.12.0
+Resolved 2 packages in 932ms
+Downloading warp-lang (130.2MiB)
+Downloading numpy (15.6MiB)
+ Downloaded numpy
+ Downloaded warp-lang
+Prepared 2 packages in 7.57s
+Installed 2 packages in 19ms
+ + numpy==2.4.1
+ + warp-lang==1.12.0
+
+=== [3/15] mujoco==3.10.0
+Resolved 10 packages in 1.07s
+Downloading mujoco (19.9MiB)
+Downloading pyopengl (3.0MiB)
+ Downloaded pyopengl
+ Downloaded mujoco
+Prepared 7 packages in 1.48s
+Installed 7 packages in 65ms
+ + absl-py==2.3.1
+ + etils==1.13.0
+ + glfw==2.10.0
+ + importlib-resources==6.5.2
+ + mujoco==3.10.0
+ + pyopengl==3.1.10
+ + zipp==3.23.0
+
+=== [4/15] mujoco-warp==3.8.1
+Resolved 12 packages in 505ms
+Downloading mujoco-warp (1.9MiB)
+ Downloaded mujoco-warp
+Prepared 1 package in 499ms
+Installed 1 package in 8ms
+ + mujoco-warp==3.8.1
+
+=== [5/15] mjlab==1.3.0
+Resolved 126 packages in 2.13s
+Downloading grpcio (6.3MiB)
+Downloading zstandard (5.3MiB)
+Downloading tensorboard (5.3MiB)
+Downloading pillow (6.8MiB)
+Downloading tensorboard-data-server (6.3MiB)
+Downloading ml-dtypes (4.8MiB)
+Downloading viser (4.8MiB)
+Downloading onnx (18.2MiB)
+Downloading mjlab (13.5MiB)
+Downloading torchvision (7.7MiB)
+Downloading cryptography (4.3MiB)
+Downloading matplotlib (8.4MiB)
+Downloading wandb (21.8MiB)
+Downloading jedi (4.7MiB)
+Downloading imageio-ffmpeg (28.1MiB)
+Downloading fonttools (4.8MiB)
+ Downloaded cryptography
+Downloading pydantic-core (2.0MiB)
+ Downloaded viser
+ Downloaded fonttools
+ Downloaded ml-dtypes
+ Downloaded jedi
+ Downloaded zstandard
+Downloading kiwisolver (1.4MiB)
+Downloading pynacl (1.3MiB)
+Downloading pygments (1.2MiB)
+ Downloaded tensorboard
+ Downloaded grpcio
+ Downloaded pygments
+ Downloaded tensorboard-data-server
+ Downloaded kiwisolver
+ Downloaded pynacl
+ Downloaded pydantic-core
+ Downloaded pillow
+ Downloaded torchvision
+ Downloaded matplotlib
+ Downloaded mjlab
+ Downloaded onnx
+ Downloaded wandb
+ Downloaded imageio-ffmpeg
+Prepared 90 packages in 9.31s
+Installed 90 packages in 341ms
+ + annotated-types==0.7.0
+ + asttokens==3.0.1
+ + bcrypt==5.0.0
+ + certifi==2026.1.4
+ + cffi==2.0.0
+ + charset-normalizer==3.4.4
+ + click==8.3.1
+ + cloudpickle==3.1.2
+ + contourpy==1.3.3
+ + cryptography==46.0.3
+ + cycler==0.12.1
+ + decorator==5.2.1
+ + deprecated==1.3.1
+ + docstring-parser==0.17.0
+ + executing==2.2.1
+ + fabric==3.2.2
+ + fonttools==4.63.0
+ + gitdb==4.0.12
+ + gitpython==3.1.46
+ + grpcio==1.76.0
+ + idna==3.11
+ + imageio==2.37.2
+ + imageio-ffmpeg==0.6.0
+ + importlib-metadata==8.7.1
+ + invoke==2.2.1
+ + ipython==9.15.0
+ + ipython-pygments-lexers==1.1.1
+ + jedi==0.20.0
+ + kiwisolver==1.5.0
+ + markdown==3.10
+ + markdown-it-py==4.0.0
+ + matplotlib==3.10.9
+ + matplotlib-inline==0.2.2
+ + mdurl==0.1.2
+ + mediapy==1.2.6
+ + mjlab==1.3.0
+ + mjviser==0.0.14
+ + ml-dtypes==0.5.4
+ + msgspec==0.20.0
+ + onnx==1.22.0
+ + onnx-ir==0.1.14
+ + onnxscript==0.5.7
+ + orjson==3.11.5
+ + packaging==25.0
+ + paramiko==4.0.0
+ + parso==0.8.7
+ + pexpect==4.9.0
+ + pillow==12.2.0
+ + platformdirs==4.5.1
+ + prettytable==3.17.0
+ + prompt-toolkit==3.0.52
+ + protobuf==6.33.6
+ + psutil==7.2.2
+ + ptyprocess==0.7.0
+ + pure-eval==0.2.3
+ + pycparser==2.23
+ + pydantic==2.12.5
+ + pydantic-core==2.41.5
+ + pygments==2.19.2
+ + pynacl==1.6.2
+ + pyparsing==3.3.2
+ + python-dateutil==2.9.0.post0
+ + pyvers==0.1.0
+ + pyyaml==6.0.3
+ + requests==2.32.5
+ + rich==14.2.0
+ + rsl-rl-lib==5.0.1
+ + sentry-sdk==2.49.0
+ + six==1.17.0
+ + smmap==5.0.2
+ + stack-data==0.6.3
+ + tensorboard==2.20.0
+ + tensorboard-data-server==0.7.2
+ + tensordict==0.10.0
+ + torchrunx==0.3.4
+ + torchvision==0.24.1
+ + tqdm==4.67.1
+ + traitlets==5.15.1
+ + trimesh==4.11.1
+ + typeguard==4.4.4
+ + typing-inspection==0.4.2
+ + tyro==1.0.5
+ + urllib3==2.6.3
+ + viser==1.0.30
+ + wandb==0.24.0
+ + wcwidth==0.2.14
+ + websockets==15.0.1
+ + werkzeug==3.1.5
+ + wrapt==2.0.1
+ + zstandard==0.25.0
+warning: `wandb==0.24.0` is yanked
+
+=== [6/15] wandb==0.24.0
+Checked 1 package in 4ms
+
+=== [7/15] numpy==2.4.1
+Checked 1 package in 2ms
+
+=== [8/15] scipy==1.18.0
+Resolved 2 packages in 740ms
+Downloading scipy (33.7MiB)
+ Downloaded scipy
+Prepared 1 package in 2.11s
+Installed 1 package in 22ms
+ + scipy==1.18.0
+
+=== [9/15] onnx==1.22.0
+Checked 1 package in 3ms
+
+=== [10/15] onnxscript==0.5.7
+Checked 1 package in 3ms
+
+=== [11/15] onnxruntime==1.24.4
+Resolved 7 packages in 816ms
+Downloading onnxruntime (16.4MiB)
+ Downloaded onnxruntime
+Prepared 2 packages in 1.27s
+Installed 2 packages in 8ms
+ + flatbuffers==25.12.19
+ + onnxruntime==1.24.4
+
+=== [12/15] matplotlib>=3.10.9
+Checked 1 package in 3ms
+
+=== [13/15] huggingface_hub>=0.27.0
+Resolved 22 packages in 1.16s
+Downloading hf-xet (4.3MiB)
+ Downloaded hf-xet
+Prepared 9 packages in 698ms
+Installed 9 packages in 7ms
+ + annotated-doc==0.0.4
+ + anyio==4.12.1
+ + h11==0.16.0
+ + hf-xet==1.5.0
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + huggingface-hub==1.15.0
+ + shellingham==1.5.4
+ + typer==0.25.1
+
+=== [14/15] rustypot>=1.4.2
+Resolved 1 package in 662ms
+Downloading rustypot (1.8MiB)
+ Downloaded rustypot
+Prepared 1 package in 478ms
+Installed 1 package in 1ms
+ + rustypot==1.5.0
+
+=== [15/15] -e ./vendor/bam
+Resolved 3 packages in 511ms
+   Building better-actuator-models @ file:///home/students/OpenMicroDuck-Lab/microduck_rl/vendor/bam
+      Built better-actuator-models @ file:///home/students/OpenMicroDuck-Lab/microduck_rl/vendor/bam
+Prepared 2 packages in 1.59s
+Installed 2 packages in 1ms
+ + better-actuator-models==1.0.2 (from file:///home/students/OpenMicroDuck-Lab/microduck_rl/vendor/bam)
+ + colorama==0.4.6
+
+==> checking the simulation stack together against uv.lock
+Checked 6 packages in 10ms
+
+==> sanity check
+Matplotlib is building the font cache; this may take a moment.
+mujoco 3.10.0 | mjlab 1.3.0 | warp 1.12.0 | onnxruntime 1.24.4
+torch 2.9.1+cu128 | CUDA 12.8 | devices 2
+  cuda:0 NVIDIA A100-PCIE-40GB 39.5 GiB sm_80
+  cuda:1 NVIDIA A100-PCIE-40GB 39.5 GiB sm_80
+
+NOTE: the repo itself is not installed in the venv yet. Install it with:
+    uv pip install --python .venv/bin/python --index-url https://pypi.org/simple --no-deps -e .
+  (--no-deps matters: otherwise the PyPI copy of better-actuator-models overwrites vendor/bam)
+
+done. next steps (keep --no-sync so uv does not re-install everything from uv.lock):
+
+  # the repo itself (if not installed yet)
+  uv pip install --python .venv/bin/python --index-url https://pypi.org/simple --no-deps -e .
+
+  # smoke test (1-2 min, always run this first)
+  uv run --no-sync train Mjlab-Velocity-Flat-Backlash-OpenMD --env.scene.num-envs 64 --agent.max_iterations 5 --agent.logger tensorboard --agent.seed 42
+
+  # full training
+  bash scripts/autodl_setup.sh --train --task "Mjlab-Velocity-Flat-Backlash-OpenMD" --envs 4096
+  # or in the foreground (activate the venv and --no-sync is no longer needed)
+  source .venv/bin/activate && train Mjlab-Velocity-Flat-Backlash-OpenMD --env.scene.num-envs 4096 --agent.logger tensorboard --agent.seed 42
+
+  # variables to re-export in a fresh shell
+  export UV_CACHE_DIR=/home/students/OpenMicroDuck-Lab/microduck_rl/../uv-cache UV_HTTP_TIMEOUT=600
+Resolved 1 package in 2ms
+   Building mjlab-microduck @ file:///home/students/OpenMicroDuck-Lab/microduck_rl
+      Built mjlab-microduck @ file:///home/students/OpenMicroDuck-Lab/microduck_rl
+Prepared 1 package in 1.73s
+Installed 1 package in 2ms
+ + mjlab-microduck==0.1.0 (from file:///home/students/OpenMicroDuck-Lab/microduck_rl)
+Checked 142 packages in 2ms
+All installed packages are compatible
+[mdp] Patches 1-2 active: NaN-safe reward/advantage
+[mdp] Patch 4 active: ONNX export filters passive_* joints
+[mdp] Patch 5 active: MICRODUCK_WARM_START=1 restarts curricula after checkpoint load
+HD-1910 m6 OK /home/students/OpenMicroDuck-Lab/microduck_rl/vendor/bam/bam/params/hd1910/m6.json
+Mjlab-StandUp-Flat-OpenMD get_openmd_stand_spec
+Mjlab-Velocity-Flat-OpenMD get_openmd_walk_spec
+Mjlab-Velocity-Flat-Backlash-OpenMD get_openmd_walk_backlash_spec
+Mjlab-VelStand-Flat-OpenMD get_openmd_allcollisions_spec
+Mjlab-SitStand-Flat-OpenMD get_openmd_stand_spec
+Mjlab-BallKick-Flat-OpenMD-Right get_openmd_stand_spec
+Mjlab-Roulade-Flat-OpenMD get_openmd_stand_spec
