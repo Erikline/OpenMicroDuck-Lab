@@ -1,0 +1,8 @@
+[Unit]
+Description=Publish new OpenMD walking policies
+[Service]
+Type=oneshot
+Environment=CUDA_VISIBLE_DEVICES=1
+Environment=OMP_NUM_THREADS=2
+Environment=MUJOCO_GL=egl
+ExecStart=%h/OpenMicroDuck-Lab/microduck_rl/.venv/bin/python -u %h/OpenMicroDuck-Lab/gallery/import_policies.py

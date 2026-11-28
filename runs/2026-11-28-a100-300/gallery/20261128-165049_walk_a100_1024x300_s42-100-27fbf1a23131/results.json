@@ -1,0 +1,26 @@
+[
+  {
+    "episode": 1,
+    "seconds": 0.84,
+    "forward_m": 0.22088856995105743,
+    "end": [
+      "fell_over"
+    ]
+  },
+  {
+    "episode": 2,
+    "seconds": 0.88,
+    "forward_m": 0.20954926311969757,
+    "end": [
+      "fell_over"
+    ]
+  },
+  {
+    "episode": 3,
+    "seconds": 0.9,
+    "forward_m": 0.20489391684532166,
+    "end": [
+      "fell_over"
+    ]
+  }
+]

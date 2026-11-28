@@ -1,0 +1,8 @@
+[Unit]
+Description=Discover exported OpenMD policies
+[Timer]
+OnBootSec=15
+OnUnitInactiveSec=30
+AccuracySec=2
+[Install]
+WantedBy=timers.target

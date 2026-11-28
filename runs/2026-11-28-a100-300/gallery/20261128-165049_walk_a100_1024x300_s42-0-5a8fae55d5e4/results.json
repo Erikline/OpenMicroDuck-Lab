@@ -1,0 +1,26 @@
+[
+  {
+    "episode": 1,
+    "seconds": 4.0,
+    "forward_m": 0.008625539019703865,
+    "end": [
+      "window_end"
+    ]
+  },
+  {
+    "episode": 2,
+    "seconds": 4.0,
+    "forward_m": 0.007162522058933973,
+    "end": [
+      "window_end"
+    ]
+  },
+  {
+    "episode": 3,
+    "seconds": 4.0,
+    "forward_m": 0.0058080460876226425,
+    "end": [
+      "window_end"
+    ]
+  }
+]

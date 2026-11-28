@@ -1,0 +1,307 @@
+{
+  "task": "Mjlab-Velocity-Flat-Backlash-OpenMD",
+  "seed": 42,
+  "num_envs": 32,
+  "command": {
+    "vx": 0.2,
+    "vy": 0.0,
+    "wz": 0.0
+  },
+  "freeze_pose_cmd": true,
+  "warmup_s": 0.0,
+  "window_s": 10.0,
+  "num_survived": 32,
+  "median_measured_s": 10.0,
+  "num_speed_samples": 32,
+  "median_forward_m_s": 0.03380362593902646,
+  "per_env": [
+    {
+      "env": 0,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.9549870905902935,
+      "lateral_m": 0.5492105907542282,
+      "heading_change_deg": 105.97301737701274,
+      "forward_m_s": 0.09549870905902935
+    },
+    {
+      "env": 1,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.9111182034466765,
+      "lateral_m": -0.5622337443201104,
+      "heading_change_deg": -26.07518929407479,
+      "forward_m_s": 0.09111182034466765
+    },
+    {
+      "env": 2,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.46515958187228534,
+      "lateral_m": -0.4560422173963161,
+      "heading_change_deg": -208.29217879700275,
+      "forward_m_s": -0.046515958187228534
+    },
+    {
+      "env": 3,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.45883678866084665,
+      "lateral_m": -0.8769877091908711,
+      "heading_change_deg": -61.99152369018973,
+      "forward_m_s": 0.045883678866084666
+    },
+    {
+      "env": 4,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.060104426585894544,
+      "lateral_m": -0.9544788148486987,
+      "heading_change_deg": -109.17130706852063,
+      "forward_m_s": -0.006010442658589454
+    },
+    {
+      "env": 5,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.603129675197124,
+      "lateral_m": -0.5628444538961048,
+      "heading_change_deg": -57.69402031772331,
+      "forward_m_s": 0.0603129675197124
+    },
+    {
+      "env": 6,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.22478828804014483,
+      "lateral_m": -0.6701082378240244,
+      "heading_change_deg": -100.73560898147285,
+      "forward_m_s": 0.022478828804014483
+    },
+    {
+      "env": 7,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.4353256491222055,
+      "lateral_m": -1.0338260281314433,
+      "heading_change_deg": -64.5536802982539,
+      "forward_m_s": 0.04353256491222055
+    },
+    {
+      "env": 8,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.32021796708067995,
+      "lateral_m": -0.7103513360561919,
+      "heading_change_deg": -179.04462067280497,
+      "forward_m_s": -0.032021796708068
+    },
+    {
+      "env": 9,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.554620130758849,
+      "lateral_m": -0.9745193941253092,
+      "heading_change_deg": -75.8167438100062,
+      "forward_m_s": 0.0554620130758849
+    },
+    {
+      "env": 10,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.3024441170709906,
+      "lateral_m": -0.8117424035299337,
+      "heading_change_deg": -109.43436996512177,
+      "forward_m_s": 0.030244411707099062
+    },
+    {
+      "env": 11,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.1486129187833285,
+      "lateral_m": -0.447247515367053,
+      "heading_change_deg": -223.61064875230642,
+      "forward_m_s": -0.01486129187833285
+    },
+    {
+      "env": 12,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.7868076543600182,
+      "lateral_m": -0.6700654269443476,
+      "heading_change_deg": -61.535823864127636,
+      "forward_m_s": 0.07868076543600182
+    },
+    {
+      "env": 13,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.27957409704322345,
+      "lateral_m": -0.9786884482782625,
+      "heading_change_deg": -88.95483280871916,
+      "forward_m_s": 0.027957409704322346
+    },
+    {
+      "env": 14,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.0804750762454205,
+      "lateral_m": -0.9799074007496529,
+      "heading_change_deg": -118.21281624618446,
+      "forward_m_s": 0.008047507624542049
+    },
+    {
+      "env": 15,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.45523431797118974,
+      "lateral_m": -0.3829729791978025,
+      "heading_change_deg": -40.662429360411835,
+      "forward_m_s": 0.04552343179711897
+    },
+    {
+      "env": 16,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.21594562496466096,
+      "lateral_m": -0.47559890964657825,
+      "heading_change_deg": -204.4281534735927,
+      "forward_m_s": -0.021594562496466095
+    },
+    {
+      "env": 17,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.17923404068278614,
+      "lateral_m": -0.9463769032299751,
+      "heading_change_deg": -124.42021187896552,
+      "forward_m_s": 0.017923404068278616
+    },
+    {
+      "env": 18,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.27046643462381326,
+      "lateral_m": -0.7681828354034224,
+      "heading_change_deg": -97.23154930489204,
+      "forward_m_s": 0.027046643462381326
+    },
+    {
+      "env": 19,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.7722664207517482,
+      "lateral_m": 0.032380503822423634,
+      "heading_change_deg": 48.90752455200205,
+      "forward_m_s": 0.07722664207517482
+    },
+    {
+      "env": 20,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.9013753196231846,
+      "lateral_m": 0.6031589878330124,
+      "heading_change_deg": 106.28444042084607,
+      "forward_m_s": 0.09013753196231847
+    },
+    {
+      "env": 21,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.4900150783214485,
+      "lateral_m": -0.7983038867532741,
+      "heading_change_deg": -126.51089132919383,
+      "forward_m_s": 0.04900150783214485
+    },
+    {
+      "env": 22,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.006822691590059549,
+      "lateral_m": -0.9469986142357811,
+      "heading_change_deg": -136.2422341383816,
+      "forward_m_s": 0.0006822691590059549
+    },
+    {
+      "env": 23,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.011200600238225888,
+      "lateral_m": -0.8295617018811754,
+      "heading_change_deg": -100.73530750932927,
+      "forward_m_s": -0.0011200600238225888
+    },
+    {
+      "env": 24,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 1.0045388420039671,
+      "lateral_m": -0.6516601363182417,
+      "heading_change_deg": -26.65324241919768,
+      "forward_m_s": 0.10045388420039672
+    },
+    {
+      "env": 25,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.7226221540768165,
+      "lateral_m": -0.7294994529656833,
+      "heading_change_deg": -33.76031952407094,
+      "forward_m_s": 0.07226221540768166
+    },
+    {
+      "env": 26,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.11715444462606683,
+      "lateral_m": -0.9577277962307562,
+      "heading_change_deg": -142.35855686253305,
+      "forward_m_s": -0.011715444462606684
+    },
+    {
+      "env": 27,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.4173842836316908,
+      "lateral_m": -0.33603292324914946,
+      "heading_change_deg": -225.62564763546288,
+      "forward_m_s": -0.04173842836316908
+    },
+    {
+      "env": 28,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": -0.3599200146563817,
+      "lateral_m": -0.37015760970825795,
+      "heading_change_deg": -225.31540580414443,
+      "forward_m_s": -0.03599200146563817
+    },
+    {
+      "env": 29,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 1.0042836845022975,
+      "lateral_m": 0.07385937933577225,
+      "heading_change_deg": 43.282776408775206,
+      "forward_m_s": 0.10042836845022976
+    },
+    {
+      "env": 30,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.3736284017095386,
+      "lateral_m": -0.9186961706082002,
+      "heading_change_deg": -97.1928596099596,
+      "forward_m_s": 0.03736284017095386
+    },
+    {
+      "env": 31,
+      "measured_s": 10.0,
+      "survived": true,
+      "forward_m": 0.7351918629865395,
+      "lateral_m": -0.7669146254920634,
+      "heading_change_deg": -34.1596177957414,
+      "forward_m_s": 0.07351918629865395
+    }
+  ]
+}

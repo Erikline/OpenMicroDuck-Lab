@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenMicroDuck policy replay gallery
+StartLimitIntervalSec=0
+[Service]
+WorkingDirectory=%h/OpenMicroDuck-Lab/gallery
+Environment=GALLERY_HOST=0.0.0.0
+ExecStart=%h/OpenMicroDuck-Lab/microduck_rl/.venv/bin/python -u viewer.py
+Restart=always
+RestartSec=4
+[Install]
+WantedBy=default.target

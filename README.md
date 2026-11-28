@@ -1,6 +1,6 @@
 # OpenMicroDuck · Radxa Zero 3W Bring-up & Offline RL Notebook
 
-> An independent, reproducible field notebook for the JoyandAI/OpenMicroDuck build. Status: hardware communication verified; offline PPO smoke test **completed**. Updated 2026-11-28. This is not an official upstream guide.
+> An independent, reproducible field notebook for the JoyandAI/OpenMicroDuck build. Status: hardware communication verified; offline PPO smoke test and 300-iteration training run **completed**. Updated 2026-11-28. This is not an official upstream guide.
 
 ## Current status: measured on the actual robot
 
@@ -17,6 +17,8 @@
 | Physical motion | ⛔ deferred | Robot shell is damaged; **do not initialize or actuate joints** |
 
 **Important finding:** Before connecting the correct 7.4 V 2S battery to the HAT servo power input, Ping discovered zero devices. After correct servo-bus power, the same script discovered 16 responding IDs (15 joint servos + probable IMU bridge). This is evidence for missing power as the prior root cause, not proof of locomotion readiness.
+
+[300 轮训练、官方权重对照与并排视频](runs/2026-11-28-a100-300/README.md) · [权重回放服务](services/policy-gallery/README.md)
 
 ## Contents
 

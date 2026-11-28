@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover an unresponsive OpenMD viewer
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=60
+AccuracySec=3
+[Install]
+WantedBy=timers.target
