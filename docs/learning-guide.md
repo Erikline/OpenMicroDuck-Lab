@@ -23,15 +23,9 @@
 
 ## 第三课：复现训练并验收权重
 
-运行地点是独立的 NVIDIA Linux 服务器。先用 `nvidia-smi`、`uname -m` 和 `df -h` 核对计算进程、架构和可用空间。在可写实验目录取得训练源码并固定到本实验版本：
+先按[环境配置与安装指南](environment.md)准备 NVIDIA Linux 训练机，在固定提交的上游训练仓库中建立独立环境，通过 GPU 张量运算和 HD-1910 m6 任务预检。接下来的命令从该仓库根目录执行。
 
-```bash
-git clone --single-branch --branch openmd-training https://github.com/JoyandAI/microduck_rl.git
-cd microduck_rl
-git checkout --detach c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77
-```
-
-在这个目录按[实际安装记录](../runs/2026-11-28-a100-smoke/README.md)建立 Python 3.12 环境、安装锁定的依赖并运行预检。看到 `HD-1910 m6 OK`，再核对行走任务映射到 `get_openmd_walk_backlash_spec`。下面是 5 轮实验的核心训练调用；完整脚本还记录 GPU 占用、起止时间和退出码。[实际启动脚本](../runs/2026-11-28-a100-smoke/train.sh)
+下面是 5 轮实验的核心训练调用；完整脚本还记录 GPU 占用、起止时间和退出码。[实际启动脚本](../runs/2026-11-28-a100-smoke/train.sh)
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
