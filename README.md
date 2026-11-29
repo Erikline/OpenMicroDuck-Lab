@@ -1,52 +1,28 @@
-# OpenMicroDuck · Radxa Zero 3W Bring-up & Offline RL Notebook
+# OpenMicroDuck 学习指南 · 让一只虚拟小鸭子学走路
 
-> An independent, reproducible field notebook for the JoyandAI/OpenMicroDuck build. Status: hardware communication verified; offline PPO smoke test and 300-iteration training run **completed**. Updated 2026-11-28. This is not an official upstream guide.
+给同一只虚拟小鸭子换三个“大脑”，从相同姿势出发，都让它以 **0.20 米/秒**往前走。左边的鸭子练过 5 轮，很快向前栽倒；中间的练过 300 轮，已经能迈步；右边用的是 JoyandAI 发布的行走策略。**先看脚，再看它最终朝哪个方向走。** [观看三种权重的并排视频](runs/2026-11-28-a100-300/compare.mp4)
 
-## Current status: measured on the actual robot
+这是基于 JoyandAI OpenMicroDuck 的中文实验学习指南。只用 GitHub 就能学完下面四课、下载视频和检查实验数据。亲自训练时才需要 NVIDIA GPU 服务器。
 
-| Milestone | Status | Evidence |
+| 学习顺序 | 动手做什么 | 学完能回答什么 |
 |---|---|---|
-| Radxa ZERO 3W Debian boots | ✅ | Debian shell and SSH access obtained |
-| Mac → Radxa SSH | ✅ | Interactive `radxa@radxa-zero3` prompt |
-| UART2 device | ✅ | `/dev/ttyS2` at `fe660000.serial`, 16550A |
-| OpenMicroDuck runtime | ⚠️ partial | `robotctl` present; `robotd` binary present, systemd unit absent |
-| Zero Robot HAT bus | ✅ | Config `variant = "open_microduck"`, `driver = "hd1910"`, `port = "/dev/ttyS2"` |
-| All 15 servo IDs | ✅ | 10–14, 20–24, 30–34 responded to read-only Ping at 1 Mbps |
-| IMU bridge address | ✅ bus response | ID 200 responded; no functional IMU validation yet |
-| RL training | ✅ smoke test | [64 environments × 5 PPO iterations on A100, seed 42](runs/2026-11-28-a100-smoke/README.md) |
-| Physical motion | ⛔ deferred | Robot shell is damaged; **do not initialize or actuate joints** |
+| 1 · [看小鸭子摔倒](docs/learning-guide.md#第一课看一次跌倒) | 看第一个试验的原速和慢动作，再找到终止时间 | 录像为什么停在这一帧？ |
+| 2 · [理解 PPO](docs/learning-guide.md#第二课跟着一轮-ppo-训练走) | 跟着一次采样、评分、更新，算出这批经验有多少步 | 人写了哪些规则，小鸭子自己学了什么？ |
+| 3 · [复现一次训练](docs/learning-guide.md#第三课复现训练并验收权重) | 对照 5 轮冒烟测试和 300 轮实验，找到命令、日志、PT 和 ONNX | 如何确认程序跑完、权重可用？ |
+| 4 · [判断走得好不好](docs/learning-guide.md#第四课用同一把尺比较步态) | 在相同条件下比较自训练和官方权重 | 一只鸭子走满 10 秒，为什么仍可能走不直？ |
 
-**Important finding:** Before connecting the correct 7.4 V 2S battery to the HAT servo power input, Ping discovered zero devices. After correct servo-bus power, the same script discovered 16 responding IDs (15 joint servos + probable IMU bridge). This is evidence for missing power as the prior root cause, not proof of locomotion readiness.
+想看走路以外的动作，可直接翻到[七类动作与官方权重](docs/learning-guide.md#还能学哪些动作)。在实验室网络内，可通过[交互式回放服务说明](services/policy-gallery/README.md)切换权重、旋转视角、暂停和逐帧观察。校外查看上面的 MP4 即可。
 
-[300 轮训练、官方权重对照与并排视频](runs/2026-11-28-a100-300/README.md) · [权重回放服务](services/policy-gallery/README.md)
+## 仓库里有什么
 
-## Contents
+| 想找的材料 | 入口 |
+|---|---|
+| 实际运行的命令、包版本和数值检查 | [A100 上的 5 轮实验](runs/2026-11-28-a100-smoke/README.md) |
+| 32 个环境的对照结果、训练配置与模型 | [300 轮训练与官方行走权重对照](runs/2026-11-28-a100-300/README.md) |
+| 如何从 ONNX 得到一段闭环仿真录像 | [回放脚本与录制记录](runs/2026-11-28-a100-smoke/replay/README.md) |
+| 项目最初如何从开机走到硬件通信成功 | [Debian 与 SSH](docs/01-radxa-debian-ssh.md) → [HAT 与供电](docs/02-hat-uart-power.md) → [舵机响应记录](docs/03-servo-id-scan.md) → [运行时诊断](docs/04-runtime-diagnostics.md) |
+| 实验准备与排障 | [GPU 资源预检实例](runs/2026-11-28-openmd-smoke-preflight.md) · [实验准备手册](docs/05-offline-rl-training.md) · [排障记录](docs/06-troubleshooting.md) |
 
-1. [Debian bring-up, networking & SSH](docs/01-radxa-debian-ssh.md)
-2. [Zero Robot HAT, UART2 & power safety](docs/02-hat-uart-power.md)
-3. [Reproducible read-only HD1910 ID scan](docs/03-servo-id-scan.md) + [Python script](scripts/scan_hd1910.py)
-4. [Runtime diagnosis: robotctl, robotd, systemd](docs/04-runtime-diagnostics.md)
-5. [Offline OpenMD PPO training on an NVIDIA GPU](docs/05-offline-rl-training.md)
-6. [Troubleshooting and field evidence](docs/06-troubleshooting.md)
-7. [Agent execution plan / reusable Prompt](prompts/agent-execution-plan.md)
+**硬件进度。** Radxa 已启动 Debian；接入匹配的 7.4 V 电池后，相同的只读 PING 扫描得到 15 个预期舵机 ID 和桥接模块地址 200 的响应。IMU 数据质量、关节控制和真实运动仍待验证，板端运行时服务也尚待修复。外壳损坏期间，本指南的训练、评估和回放全部在仿真中进行。
 
-## Which repository does what?
-
-- [JoyandAI/OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck): hardware, docs, six deployable HD1910 ONNX policies, and CPU-only Motion Lab replay.
-- [JoyandAI/microduck_rl](https://github.com/JoyandAI/microduck_rl): actual PPO training project; use an **OpenMD** task, not an original MicroDuck/XL330 task.
-- [OpenMD Chinese PPO guide](https://github.com/JoyandAI/microduck_rl/blob/openmd-training/docs/OpenMicroDuck_PPO%E8%AE%AD%E7%BB%83%E6%95%99%E7%A8%8B.md): authoritative training recipe.
-- [Official OpenMD task index](https://github.com/JoyandAI/microduck_rl/blob/develop/docs/OpenMicroDuck_retrain_guide.md): task → robot model mapping.
-
-## Architecture
-
-Mac terminal → Wi-Fi/SSH → Radxa ZERO 3W (Debian) → /dev/ttyS2 → Zero Robot HAT (half-duplex) → HD1910 servo bus (+ IMU bridge).
-
-Independent offline pipeline: NVIDIA Linux server → MJLab/MuJoCo Warp + BAM HD1910 m6 + PPO → checkpoint (.pt) → official export script → ONNX (61 observations → 14 actions; 50 Hz runtime only after physical repair and safety validation).
-
-## Safety and provenance
-
-- This repository records **completed observations** separately from **proposed tests**. The A100 smoke run includes measured results and archived checkpoints.
-- Keep the physical robot unpowered for training. A broken mechanical shell means no `robotctl robot init`, no joint torque/motion experiments, and no policy-on-hardware tests.
-- Never connect 7.4–8.4 V to Radxa USB-C/5V GPIO pins. Verify battery connector polarity and HAT revision before applying power. Remove power before rewiring.
-- Do not store Wi-Fi passwords, SSH keys, token strings, private hostnames, or public-facing server credentials in Git.
-- These notes were prepared from an actual 2026-11-28 terminal session and cross-checked against upstream repository documentation. Command outputs may differ by image and runtime version.
+机器人设计与预训练权重来自 [JoyandAI/OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc)。训练使用 [JoyandAI/microduck_rl 的固定提交](https://github.com/JoyandAI/microduck_rl/tree/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77)。本仓库记录本实验室的复现过程、测量结果和回放工具。

@@ -1,6 +1,6 @@
 # 05 · Offline OpenMD reinforcement learning: lab GPU playbook
 
-**Status:** setup and training instructions verified against upstream docs; **not yet executed on our lab GPU**. No motion commands need to be sent to the damaged physical robot.
+**Historical plan.** This playbook predates the lab runs. See the [completed smoke test](../runs/2026-11-28-a100-smoke/README.md) and the [300-iteration experiment](../runs/2026-11-28-a100-300/README.md) for the commands and measured results. No motion commands need to be sent to the damaged physical robot.
 
 ## Repositories and the correct task
 
