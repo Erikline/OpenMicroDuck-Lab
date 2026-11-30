@@ -8,7 +8,7 @@ JoyandAI 官方行走参考权重来自 [OpenMicroDuck 固定版本](https://git
 
 ## 目录和自动发现
 
-服务器的 ~/OpenMicroDuck-Lab/gallery 存放本目录的 Python 程序。训练环境在同级 microduck_rl，原始回放模型在 replay-smoke/scene.mjb。import_policies.py 检查训练器自动输出的 logs/rsl_rl/openmd_velocity/<run>/*.onnx、对应 model_<i>.pt 及 params/env.yaml，只处理 OpenMD 带回差的行走场景。训练器会覆盖同一 run 的 ONNX 文件；扫描捕获到的稳定版本会连同 SHA-256、轮数和原始文件在 catalog 中独立留存。已被覆盖且未曾被扫描到的中间版本，可以从其 PT 用上游导出脚本另行导出。网页展示轮数为 checkpoint 编号加一。
+服务器的 /home/students/user/myf/OpenMicroDuck-Lab/gallery 存放本目录的 Python 程序。训练环境在同级 microduck_rl，原始回放模型在 replay-smoke/scene.mjb。import_policies.py 检查训练器自动输出的 logs/rsl_rl/openmd_velocity/<run>/*.onnx、对应 model_<i>.pt 及 params/env.yaml，只处理 OpenMD 带回差的行走场景。训练器会覆盖同一 run 的 ONNX 文件；扫描捕获到的稳定版本会连同 SHA-256、轮数和原始文件在 catalog 中独立留存。已被覆盖且未曾被扫描到的中间版本，可以从其 PT 用上游导出脚本另行导出。网页展示轮数为 checkpoint 编号加一。
 
 扫描任务在上次任务结束后约 30 秒执行，使用物理 GPU 1 做闭环仿真。发布完成后网页约 5 秒内更新候选项。发布采用临时目录加原子重命名，前端只读取已完成的目录。相机可自由旋转，播放读取预先记录的 qpos。
 

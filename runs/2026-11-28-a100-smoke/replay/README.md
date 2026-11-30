@@ -5,7 +5,7 @@
 服务器脚本位于训练仓库的同级目录 replay-smoke。以下命令在训练仓库运行。模拟输出包括实际 MuJoCo 编译模型 scene.mjb 与 50 Hz 的 qpos 序列。渲染器按记录的姿态绘帧。视频每次先原速再四分之一速，终止帧短暂停留。网页展示同一组轨迹，支持旋转视角、速度、暂停和选帧；网页将每次试验的初始水平位置移至原点，保留相对位移。
 
 ~~~bash
-cd ~/OpenMicroDuck-Lab/microduck_rl
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 MUJOCO_GL=egl .venv/bin/python -u ../replay-smoke/simulate.py
 MUJOCO_GL=egl .venv/bin/python ../replay-smoke/render.py
 nohup .venv/bin/python -u ../replay-smoke/viewer.py > ../replay-smoke/viewer.log 2>&1 </dev/null &

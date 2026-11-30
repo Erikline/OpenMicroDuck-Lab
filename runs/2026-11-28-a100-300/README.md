@@ -3,7 +3,7 @@
 2026-11-28，在 A100 上从头训练 OpenMD 带回差行走任务，1,024 个环境，300 轮，seed 42，24 步/环境/轮，共 7,372,800 个环境步。源码为 JoyandAI/microduck_rl 的 openmd-training 提交 c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77。训练仓库工作树干净，PPO 和奖励配置沿用上游。本次增加并行采样规模与迭代数。训练器记录的学习循环 10 分 57 秒。全部 TensorBoard 标量有限，300 轮 nan_state 均为零。训练平均回报由首轮 −0.392 变为末轮 15.900，训练平均回合长度由 23.53 步变为 234.37 步。检查了四个 checkpoint 内的数值张量及自动导出的 ONNX。实际训练脚本、配置、完整训练日志、TensorBoard 事件、模型及散列均在本目录。
 
 ~~~bash
-cd ~/OpenMicroDuck-Lab/microduck_rl
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
   .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
   --env.scene.num-envs 1024 --agent.max-iterations 300 \

@@ -22,8 +22,7 @@ Run **on the lab GPU server, not on Radxa**:
 ~~~bash
 uname -m
 nvidia-smi
-df -h ~
-df -h /mnt/data 2>/dev/null || true
+df -h /home/students/user/myf/OpenMicroDuck-Lab
 python3 --version
 which python3 git
 ~~~
@@ -32,13 +31,15 @@ Confirm lab policy / other users' GPU load. Use a writable project directory wit
 
 ## Phase B — fetch the exact OpenMD training branch
 
-Choose a writable filesystem with adequate quota (illustrated as `$HOME/projects`; adapt to server policy).
+The migrated lab checkout is ready. Clone the training repository only for a fresh installation.
 
 ~~~bash
-mkdir -p "$HOME/projects"
-cd "$HOME/projects"
-git clone --single-branch --branch openmd-training https://github.com/JoyandAI/microduck_rl.git
-cd microduck_rl
+mkdir -p /home/students/user/myf/OpenMicroDuck-Lab
+cd /home/students/user/myf/OpenMicroDuck-Lab
+if [ ! -d microduck_rl ]; then
+  git clone --single-branch --branch openmd-training https://github.com/JoyandAI/microduck_rl.git
+fi
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 git status --short
 git rev-parse --short HEAD
 ls scripts/check_openmd_training.py src/mjlab_microduck/tasks/openmd_env_cfg.py vendor/bam/bam/params/hd1910/m6.json
@@ -73,9 +74,10 @@ Look for `HD-1910 m6 OK` and correct OpenMD task registration. The upstream inst
 ## Phase D — smoke-test PPO before a long run
 
 ~~~bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 TASK=Mjlab-Velocity-Flat-Backlash-OpenMD
 TAG=$(date +%Y%m%d_%H%M%S)
-train "$TASK" --env.scene.num-envs 64 --agent.max-iterations 5 \
+.venv/bin/train "$TASK" --env.scene.num-envs 64 --agent.max-iterations 5 \
   --agent.seed 42 --agent.logger tensorboard --agent.run-name "smoke_m6_$TAG"
 ~~~
 
@@ -86,7 +88,10 @@ Pass if five updates complete, losses/rewards are finite, no `nan_state` episode
 Upstream illustrative budget (tune after monitoring actual VRAM and throughput):
 
 ~~~bash
-train "$TASK" --env.scene.num-envs 4096 --agent.max-iterations 10000 \
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
+TASK=Mjlab-Velocity-Flat-Backlash-OpenMD
+TAG=$(date +%Y%m%d_%H%M%S)
+.venv/bin/train "$TASK" --env.scene.num-envs 4096 --agent.max-iterations 10000 \
   --agent.seed 42 --agent.save-interval 250 \
   --agent.logger tensorboard --agent.run-name "walk_m6_$TAG"
 ~~~
@@ -104,6 +109,7 @@ find logs/rsl_rl/openmd_velocity -type f -name 'model_*.pt' | sort -V | tail -10
 After setting `PT=/absolute/path/to/model_xxxx.pt`:
 
 ~~~bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 TASK=Mjlab-Velocity-Flat-Backlash-OpenMD
 PT=/absolute/path/to/model_xxxx.pt  # replace with YOUR checkpoint
 play "$TASK" --checkpoint-file "$PT" --num-envs 1 --viewer viser

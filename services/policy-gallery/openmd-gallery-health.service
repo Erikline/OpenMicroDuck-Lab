@@ -2,4 +2,4 @@
 Description=Check the OpenMD viewer HTTP endpoint
 [Service]
 Type=oneshot
-ExecStart=/bin/sh %h/OpenMicroDuck-Lab/gallery/check-health.sh
+ExecStart=/bin/sh /home/students/user/myf/OpenMicroDuck-Lab/gallery/check-health.sh

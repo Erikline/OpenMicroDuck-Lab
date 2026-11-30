@@ -4,9 +4,10 @@
 
 ## 安装与执行
 
-服务器实验根目录为 ~/OpenMicroDuck-Lab。首次尝试用系统 Python 建 bootstrap 环境时缺少 ensurepip。随后用已有 Miniconda 的 pip 将 uv 装入项目专用目录，依赖按上游 uv.lock 安装。以下是成功使用的安装命令（在 microduck_rl 目录内执行）。
+服务器实验根目录为 /home/students/user/myf/OpenMicroDuck-Lab。首次尝试用系统 Python 建 bootstrap 环境时缺少 ensurepip。随后用已有 Miniconda 的 pip 将 uv 装入项目专用目录，依赖按上游 uv.lock 安装。以下是成功使用的安装命令（在 microduck_rl 目录内执行）。
 
 ~~~bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 ~/miniconda3/bin/python -m pip install --target ../bootstrap-tools -i https://pypi.org/simple uv
 export PATH="$PWD/../bootstrap-tools/bin:$PATH" UV_CACHE_DIR="$PWD/../uv-cache" UV_PYTHON_PREFERENCE=only-system
 bash scripts/autodl_setup.sh --upstream --task Mjlab-Velocity-Flat-Backlash-OpenMD
@@ -15,12 +16,12 @@ uv pip check --python .venv/bin/python
 .venv/bin/python scripts/check_openmd_training.py
 ~~~
 
-训练通过服务器上的 bash ~/OpenMicroDuck-Lab/receipts/train.sh 启动。完整脚本见 [train.sh](train.sh)，内部执行以下命令。
+当时通过 Bash 启动训练。下方按迁移后的路径展示命令，原始日志保留当时的路径。完整脚本见 [train.sh](train.sh)，内部执行以下命令。
 
 ~~~bash
-cd ~/OpenMicroDuck-Lab/microduck_rl
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 export CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1
-.venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD --env.scene.num-envs 64 --agent.max-iterations 5 --agent.seed 42 --agent.logger tensorboard --agent.run-name smoke_a100_64x5_s42 > ../receipts/train.log 2>&1
+.venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD --env.scene.num-envs 64 --agent.max-iterations 5 --agent.seed 42 --agent.logger tensorboard --agent.run-name smoke_a100_64x5_s42
 ~~~
 
 ## 结果

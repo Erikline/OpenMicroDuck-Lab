@@ -1,9 +1,9 @@
 set -euo pipefail
-cd ~/OpenMicroDuck-Lab/microduck_rl
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 export CUDA_VISIBLE_DEVICES=0
 export OMP_NUM_THREADS=4
 export PYTHONUNBUFFERED=1
-r=../receipts
+r=$(mktemp -d ../receipts-smoke.XXXXXXXX)
 nvidia-smi > "$r/pretrain-gpu.txt"
 test -z "$(nvidia-smi -i 0 --query-compute-apps=pid --format=csv,noheader)"
 .venv/bin/python -c 'import torch; print(torch.ones(1,device="cuda"),torch.cuda.get_device_name())'

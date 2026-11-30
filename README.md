@@ -2,6 +2,8 @@
 
 **实验环境** · Linux x86_64，单张 NVIDIA A100 40 GB，Python 3.12.3，PyTorch 2.9.1+cu128，MuJoCo 3.10.0。小鸭子在带关节齿隙的平地模型上以 50 Hz 学习行走。[环境配置、安装命令与 GPU 验证](docs/environment.md)
 
+**服务器工作目录**：登录 A100 后执行 `cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl`。GPU 训练直接调用该目录下的 `.venv/bin/train`，结果保存在 `logs/rsl_rl/openmd_velocity/`。[可复制的训练命令](docs/learning-guide.md#第三课复现训练并验收权重)
+
 给同一只虚拟小鸭子换三个“大脑”，从相同姿势出发，都让它以 **0.20 米/秒**往前走。左边的鸭子练过 5 轮，很快向前栽倒；中间的练过 300 轮，已经能迈步；右边用的是 JoyandAI 发布的行走策略。**先看脚，再看它最终朝哪个方向走。** [观看三种权重的并排视频](runs/2026-11-28-a100-300/compare.mp4)
 
 [![同一出发姿态下，左边 5 轮小鸭子触发跌倒后停帧，中间 300 轮和右边官方策略继续迈步](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)

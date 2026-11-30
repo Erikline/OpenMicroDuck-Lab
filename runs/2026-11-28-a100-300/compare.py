@@ -6,7 +6,7 @@ import numpy as np
 import imageio_ffmpeg
 from PIL import Image, ImageDraw, ImageFont
 
-root=Path.home()/"OpenMicroDuck-Lab"
+root=Path("/home/students/user/myf/OpenMicroDuck-Lab")
 catalog=root/"gallery/catalog"
 folders=[next(catalog.glob("*smoke_a100*-4-*")),next(catalog.glob("*1024x300*-299-*")),catalog/"official-walk-m9999"]
 tracks=[np.load(p/"episode-1.npy") for p in folders]

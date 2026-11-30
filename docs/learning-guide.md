@@ -25,11 +25,12 @@
 
 ## 第三课：复现训练并验收权重
 
-先按[环境配置与安装指南](environment.md)准备 NVIDIA Linux 训练机，在固定提交的上游训练仓库中建立独立环境，通过 GPU 张量运算和 HD-1910 m6 任务预检。接下来的命令从该仓库根目录执行。
+实验室 A100 服务器已配好训练环境。登录后可直接执行下方代码块；若是首次搭建，先按[环境配置与安装指南](environment.md)安装并验证依赖。
 
 下面是 5 轮实验的核心训练调用；完整脚本还记录 GPU 占用、起止时间和退出码。[实际启动脚本](../runs/2026-11-28-a100-smoke/train.sh)
 
 ```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
   .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
   --env.scene.num-envs 64 --agent.max-iterations 5 \

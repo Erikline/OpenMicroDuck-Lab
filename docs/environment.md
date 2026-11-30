@@ -16,13 +16,27 @@
 
 驱动、PyTorch 和 Warp 各自报告的 CUDA 版本描述不同层次。复现时可分别对照驱动输出、PyTorch 的实际 CUDA 运算和 Warp 启动信息。[GPU 快照](../runs/2026-11-28-a100-smoke/pretrain-gpu.txt) · [完整依赖清单](../runs/2026-11-28-a100-smoke/packages.txt) · [安装日志](../runs/2026-11-28-a100-smoke/setup.log) · [训练启动日志](../runs/2026-11-28-a100-smoke/train.log)
 
-## 在新的训练目录安装
+## 已迁移的实验服务器
+
+现有源码、依赖和权重已迁到 `/home/students/user/myf/OpenMicroDuck-Lab`。登录服务器后可直接使用已有虚拟环境：
+
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
+pwd -P
+.venv/bin/python --version
+```
+
+接着运行[第三课的训练命令](learning-guide.md#第三课复现训练并验收权重)。以下安装段供首次搭建新的训练环境时使用。
+
+## 首次安装
 
 先执行 `uname -m`、`nvidia-smi` 和 `df -h .`，确认 CPU 架构、获分配的 GPU 和目录余量。以下命令从可写目录执行，使用上游仓库的固定提交、系统 Python 3.12 和项目专用缓存。若 PATH 中尚无 uv，可先按[本次实验的安装记录](../runs/2026-11-28-a100-smoke/README.md)把 uv 安装到项目目录。
 
 ```bash
+mkdir -p /home/students/user/myf/OpenMicroDuck-Lab
+cd /home/students/user/myf/OpenMicroDuck-Lab
 git clone --single-branch --branch openmd-training https://github.com/JoyandAI/microduck_rl.git
-cd microduck_rl
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 git checkout --detach c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77
 python3.12 --version
 uv --version
@@ -36,6 +50,7 @@ uv pip check --python .venv/bin/python
 接着验证训练进程能在所选 GPU 上创建张量，并检查任务注册。示例沿用实验时分配的物理 GPU 0。
 
 ```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 export CUDA_VISIBLE_DEVICES=0
 .venv/bin/python -c 'import torch; print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0), torch.ones(1, device="cuda"))'
 .venv/bin/python scripts/check_openmd_training.py --registered-task Mjlab-Velocity-Flat-Backlash-OpenMD
