@@ -77,3 +77,5 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
 | Roulade | 向前滚翻并落地 | OpenMD_roulade.onnx |
 
 选新动作时，先核对对应的任务 ID 和机器人场景，再加载匹配的权重。当前仓库的权重回放服务为带齿隙行走任务配置。[上游任务与物理模型对照](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/docs/OpenMicroDuck_retrain_guide.md) · [官方六个 ONNX 文件](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies)
+
+八种平地动作的训练命令、权重编号和评估方法见[多动作训练指南](flat-skills.md)。

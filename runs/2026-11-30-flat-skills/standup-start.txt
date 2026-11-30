@@ -1,0 +1,17 @@
+2026-11-30T21:20:49+08:00
+c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77
+ActiveState=active
+InvocationID=4d08ad9876b54cf6b988078a8173523d
+987df3ae784cfed557cfc3756a0af522a2ceaec7bda879cf8476f7d87b669f01  model_0.pt
+60c7f10f088548f41fc219cf44d062d1958dfccae73991ab0abc74156ff03b56  update_1.onnx
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.31s
+                           Learning iteration 6/9999                             
+                    Mean surrogate loss: -0.0096
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.58s
+                           Learning iteration 7/9999                             
+                    Mean surrogate loss: -0.0093
+          Episode_Termination/nan_state: 0.0000
+                         Iteration time: 2.38s
+[('obs', [1, 61]), ('actions', [1, 14])]
