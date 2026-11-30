@@ -21,3 +21,5 @@ systemctl --user status openmd-gallery.service
 systemctl --user list-timers 'openmd-*'
 journalctl --user -u openmd-policy-import -n 40
 ~~~
+
+新一批八种平地动作的分阶段录像在网页“八个动作 · 分阶段仿真录像”中单独选择。可选节点为 100、1000 和 10000 次 PPO 更新。训练器写出 ONNX 后，录像队列在对应的任务环境中回放并发布 MP4，网页每五秒刷新一次列表。[启动命令和评估条件](../../docs/flat-skills.md)
