@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path("/home/students/user/myf/OpenMicroDuck-Lab")
-OUT = ROOT / "runs" / "flat_1024_s42_9999"
+OUT = ROOT / "runs" / "flat_1024_s42_10000"
 TASKS = {
     "standup": "Mjlab-StandUp-Flat-OpenMD",
     "sitstand": "Mjlab-SitStand-Flat-OpenMD",
@@ -17,7 +17,7 @@ TASKS = {
     "roulade": "Mjlab-Roulade-Flat-OpenMD",
     "velstand": "Mjlab-VelStand-Flat-Backlash-OpenMD",
 }
-MILESTONES = (1, 300, 9999)
+MILESTONES = (100, 1000, 10000)
 
 
 def train(skill):
@@ -30,12 +30,12 @@ def train(skill):
     cfg.env.scene.num_envs = 1024
     cfg.agent.seed = 42
     cfg.agent.logger = "tensorboard"
-    cfg.agent.max_iterations = 9999
-    cfg.agent.save_interval = 299
+    cfg.agent.max_iterations = MILESTONES[-1]
+    cfg.agent.save_interval = 1  # Check the milestone filter after each update.
     dest = OUT / skill
     if skill == "velstand":
         for key, source in (("checkpoint_path", "standup"), ("anchor_checkpoint_path", "walk")):
-            teacher = OUT / source / "model_9998.pt"
+            teacher = OUT / source / "model_9999.pt"
             if not teacher.is_file():
                 raise FileNotFoundError(teacher)
             cfg.agent.algorithm.bc_cfg[key] = str(teacher)
@@ -43,9 +43,9 @@ def train(skill):
     upstream_save = runner.save
 
     def save(self, path, infos=None):
-        upstream_save(self, path, infos)
         updates = self.current_learning_iteration + 1
         if updates in MILESTONES:
+            upstream_save(self, path, infos)
             filename = f"update_{updates}.onnx"
             self.export_policy_to_onnx(str(dest), filename)
             metadata = get_base_metadata(self.env.unwrapped, run_path=str(path))
