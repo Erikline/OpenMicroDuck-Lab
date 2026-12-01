@@ -8,8 +8,8 @@
 
 | 平地动作 | 100 次 PPO 更新 | 1000 次 PPO 更新 | 10000 次 PPO 更新 |
 |---|---|---|---|
-| 倒地起身 | [面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.mp4) | [面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.mp4) | 待归档 |
-| 坐下与站起 | 待归档 | 待归档 | 待归档 |
+| 倒地起身 | [面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.mp4) | [面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.mp4) | [回放 · 6 秒](runs/2026-11-30-flat-skills/standup-10000.mp4) |
+| 坐下与站起 | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-100.mp4) | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-1000.mp4) | 待归档 |
 | 平地行走 | 待归档 | 待归档 | 待归档 |
 | 地面拾取 | 待归档 | 待归档 | 待归档 |
 | 右脚踢球 | 待归档 | 待归档 | 待归档 |
