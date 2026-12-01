@@ -72,7 +72,7 @@ sudo /usr/bin/python3 ~/scan_hd1910.py
 
 **看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。我们因此安排了一次续训，想看看练到 15000 轮时，它在同样的指令下能不能站得更直。[续训设置与命令](#sitstand-extra)
 
-想自己切换权重看，可以在实验室网络里打开回放页，先选策略类型，再选该动作的 ONNX 文件。[仿真回放页](http://127.0.0.1:18760/) · [使用说明](#skills-4)
+想自己切换权重看，可以在实验室网络里打开实时仿真看板，先选策略类型，再选该动作的 ONNX 文件。[实时仿真看板](http://127.0.0.1:18760/) · [使用说明](#skills-4)
 
 <details>
 <summary>八个动作对应哪些上游任务和官方权重？</summary>
@@ -93,7 +93,7 @@ sudo /usr/bin/python3 ~/scan_hd1910.py
 | BallKick | 用指定的左脚或右脚踢球 | OpenMD_kick_right.onnx；左踢可自行训练 |
 | Roulade | 向前滚翻并落地 | OpenMD_roulade.onnx |
 
-选新动作时，先核对对应的任务 ID 和机器人场景，再加载匹配的权重。网页的交互式三维轨迹使用带齿隙的行走任务。八种动作的分阶段录像各自使用对应的任务环境。[上游任务与物理模型对照](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/docs/OpenMicroDuck_retrain_guide.md) · [官方六个 ONNX 文件](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies)
+选新动作时，先核对对应的任务 ID 和机器人场景，再加载匹配的权重。实时看板和归档录像都按动作加载对应的任务环境。平地行走使用带齿隙的 OpenMD 模型。[上游任务与物理模型对照](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/docs/OpenMicroDuck_retrain_guide.md) · [官方六个 ONNX 文件](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies)
 
 八种平地动作的训练命令、权重编号和评估方法见[多动作训练指南](#skills)。
 
@@ -422,9 +422,11 @@ systemd-run --user --unit=openmd-roulade-gpu1 \
 
 ### 在网页里看同一动作的三个阶段
 
-在已连接实验室服务器转发的 Mac 上打开 [仿真回放页](http://127.0.0.1:18760/)，在主面板顶部先选“策略类型”，再选该动作的“权重文件”（例如 `update_1000.onnx`）。播放器显示该权重生成的录像。每段录像用对应任务的 MuJoCo 模型、该阶段的 ONNX 和 seed 42 重新运行一次，最多 8 秒，回合提前结束就停止录制。起身使用面朝下的初始条件。一个固定起点的录像可以说明这一次尝试发生了什么，估算成功率还需要更多初始条件。
+在已建立端口转发的电脑上打开[实时仿真看板](http://127.0.0.1:18760/)。先选“策略类型”，再选“权重文件”。例如选“倒地起身”和 `update_10000.onnx`，主画面里的小鸭子会从面朝下开始尝试起身。右侧会显示当前回合、控制步和仿真时间。点击“从头运行”可用相同的初始随机种子 42 再看一次。
 
-后台的录像队列会在权重落盘后生成 MP4，网页只列出完整录像。复现时在项目根目录启动一次录像队列：
+每一步，服务器把小鸭子的当前观测交给所选 ONNX，用它输出的动作推进一次 MuJoCo 仿真，再把新姿态送到网页。一个回合结束后会自动开始下一回合。切换权重会重新初始化仿真，新导出的阶段权重会自动出现在对应动作下。所有连接到同一看板的人共享当前选择和场景。
+
+README 表格中的视频供离线对照。要归档各阶段的录像，可在项目根目录启动录像队列。
 
 ```bash
 cd "$OPENMD_ROOT"
@@ -432,4 +434,4 @@ systemd-run --user --unit=openmd-flat-replay-10000 \
   /bin/bash "$PWD/scripts/render_flat_queue.sh"
 ```
 
-[录像队列](scripts/render_flat_queue.sh) · [MuJoCo 录像脚本](scripts/render_flat_skill.py) · [网页播放器](services/policy-gallery/viewer.py)
+[录像队列](scripts/render_flat_queue.sh) · [MuJoCo 录像脚本](scripts/render_flat_skill.py) · [实时看板代码](services/policy-gallery/viewer.py)

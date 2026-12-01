@@ -1,9 +1,11 @@
 [Unit]
-Description=OpenMicroDuck policy replay gallery
+Description=OpenMicroDuck live policy simulation
 StartLimitIntervalSec=0
 [Service]
 WorkingDirectory=%h/OpenMicroDuck-Lab/gallery
 Environment=GALLERY_HOST=0.0.0.0
+Environment=CUDA_DEVICE_ORDER=PCI_BUS_ID
+Environment=CUDA_VISIBLE_DEVICES=1
 ExecStart=%h/OpenMicroDuck-Lab/microduck_rl/.venv/bin/python -u viewer.py
 Restart=always
 RestartSec=4
