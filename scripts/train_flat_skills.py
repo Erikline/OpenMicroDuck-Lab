@@ -1,5 +1,6 @@
 """Run the eight flat OpenMD skills sequentially using the upstream trainer."""
 import argparse
+import fcntl
 import os
 import subprocess
 import sys
@@ -86,9 +87,22 @@ if __name__ == "__main__":
     parser.add_argument("skill", choices=["all", *TASKS])
     args = parser.parse_args()
     os.chdir(ROOT / "microduck_rl")
-    os.environ.update(CUDA_VISIBLE_DEVICES="0", MUJOCO_GL="egl", WANDB_MODE="offline",
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
+    os.environ.update(MUJOCO_GL="egl", WANDB_MODE="offline",
                       PYTHONUNBUFFERED="1", OMP_NUM_THREADS="4")
     if args.skill == "all":
         queue()
     else:
-        train(args.skill)
+        dest = OUT / args.skill
+        dest.mkdir(parents=True, exist_ok=True)
+        with (dest / ".train.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not (dest / "complete").exists():
+                if any(dest.glob("model_*.pt")):
+                    raise RuntimeError(f"Existing partial checkpoints in {dest}")
+                train(args.skill)
+                for k in MILESTONES:
+                    for name in (f"model_{k-1}.pt", f"update_{k}.onnx"):
+                        if not (dest / name).is_file():
+                            raise FileNotFoundError(dest / name)
+                (dest / "complete").touch()

@@ -28,6 +28,17 @@ systemd-run --user --unit=openmd-sitstand-15000 \
 journalctl --user -u openmd-sitstand-15000 -f
 ```
 
+**GPU 1 同卡并行**。坐站续训期间，前滚翻作为独立进程使用同一张卡，分别保存模型和日志。前滚翻仍使用 1024 个环境、seed 42，展示 100、1000、10000 次更新。该次运行的启动命令如下。
+
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+mkdir -p runs/flat_1024_s42_10000/roulade
+systemd-run --user --unit=openmd-roulade-gpu1 \
+  --property=StandardOutput=append:"$PWD/runs/flat_1024_s42_10000/roulade/train.log" \
+  --property=StandardError=inherit --setenv=CUDA_VISIBLE_DEVICES=1 \
+  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/train_flat_skills.py" roulade
+```
+
 较早的行走实验有两段完整录像：
 
 - [5 轮策略的三次跌倒回放](runs/2026-11-28-a100-smoke/replay/openmd-smoke.mp4)，逐次展示原速与慢动作。
