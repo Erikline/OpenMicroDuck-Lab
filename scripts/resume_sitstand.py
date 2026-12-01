@@ -19,7 +19,7 @@ def main():
     cfg.agent.seed = 42
     cfg.agent.logger = "tensorboard"
     cfg.agent.resume = True
-    cfg.agent.load_run = "sitstand"
+    cfg.agent.load_run = "^sitstand$"
     cfg.agent.load_checkpoint = "model_9999.pt"
     cfg.agent.max_iterations = 5000
     cfg.agent.save_interval = 1000
