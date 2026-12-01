@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -eu
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$(dirname "$0")/.."
 export CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl OMP_NUM_THREADS=2
 root=runs/flat_1024_s42_10000
 skills=(standup sitstand walk groundpick rightkick leftkick roulade velstand)

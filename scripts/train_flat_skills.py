@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path("/home/students/user/myf/OpenMicroDuck-Lab")
+ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "runs" / "flat_1024_s42_10000"
 TASKS = {
     "standup": "Mjlab-StandUp-Flat-OpenMD",

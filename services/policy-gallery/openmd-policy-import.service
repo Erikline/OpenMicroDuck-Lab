@@ -5,4 +5,4 @@ Type=oneshot
 Environment=CUDA_VISIBLE_DEVICES=1
 Environment=OMP_NUM_THREADS=2
 Environment=MUJOCO_GL=egl
-ExecStart=/home/students/user/myf/OpenMicroDuck-Lab/microduck_rl/.venv/bin/python -u /home/students/user/myf/OpenMicroDuck-Lab/gallery/import_policies.py
+ExecStart=%h/OpenMicroDuck-Lab/microduck_rl/.venv/bin/python -u %h/OpenMicroDuck-Lab/gallery/import_policies.py

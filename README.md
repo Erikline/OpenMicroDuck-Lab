@@ -1,30 +1,74 @@
 <a id="home-3"></a>
 <a id="home"></a>
 
-# OpenMicroDuck 实验笔记：小鸭子是怎么学会走路的？
+# OpenMicroDuck 上手指南：从 Radxa 串口到仿真里的第一步
 
-给小鸭子同一条指令：每秒向前走 20 厘米。看下面三只鸭子的脚。左边的刚练了 5 轮，迈出一步就向前摔；中间的练了 300 轮，能连续迈步；右边用的是 JoyandAI 发布的行走策略。再看它们最后朝向哪里，就会发现，能站稳和能走直是两件需要分别练好的事。
+先让电脑连上小鸭子的 Radxa 主板，确认总线上有哪些设备；再到 NVIDIA 服务器上，让虚拟小鸭子在 MuJoCo 中练习走路。前半部分用到 Mac、Radxa 和 Zero Robot HAT，后半部分只用 GPU 服务器。实验室这台小鸭子的外壳已损坏，实机记录止于通信验证，下面的运动录像都来自仿真。
 
-[![同一出发姿态下，左边 5 轮小鸭子触发跌倒后停帧，中间 300 轮和右边官方策略继续迈步](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
+[连接 Radxa 和查询舵机](#hardware) · [看动作录像](#仿真录像) · [理解 PPO](#lessons) · [搭建训练环境](#environment)
 
-我们在 MuJoCo 里复现 OpenMicroDuck，用实验室的 A100 训练，再把保存的权重放回模拟器，让每一步都由策略自己决定。上图是早期行走实验的前 4 秒，点击可看完整对照。机器人目前外壳损坏，下面的动作和测量结果都来自仿真。[机器人设计与官方权重](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc) · [训练工程与固定版本](https://github.com/JoyandAI/microduck_rl/tree/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77)
+<a id="hardware"></a>
 
-[看八个动作](#仿真录像) · [理解 PPO](#lessons) · [看小鸭子为什么走偏](#evaluation) · [自己跑一次训练](#environment) · [查硬件记录](#hardware)
+## 让 Radxa 找到舵机
+
+### 1. 从 Mac 登录主板
+
+给 Radxa ZERO 3W 装上写有 Debian 的 microSD 卡，开机并接入与 Mac 相同的局域网。在路由器的设备列表里找到主板当前的 IP。在 **Mac 终端**进入本仓库，填入主板地址，把查询脚本复制过去，再登录主板：
+
+```bash
+read -r RADXA_IP  # 输入主板的局域网 IP，按回车
+scp scripts/scan_hd1910.py "radxa@$RADXA_IP:~/scan_hd1910.py"
+ssh "radxa@$RADXA_IP"
+```
+
+以下命令在 **Radxa 的 SSH 终端**执行。先用 `hostname`、`uname -m` 和 `cat /etc/os-release` 确认连到了 ARM64 的 Debian 主板。
+
+### 2. 确认 HAT 使用的串口
+
+```bash
+ls -l /dev/ttyS* /dev/ttyUSB* /dev/ttyACM* 2>/dev/null
+grep -A 8 -E '^\[(platform|bus)\]' /etc/robot/robotd.toml
+sudo fuser -v /dev/ttyS2
+sudo dmesg | grep -Ei 'ttyS2|uart2'
+```
+
+我们看到的是 `open_microduck`、驱动 `hd1910` 和端口 `/dev/ttyS2`。这一步说明 Linux 找到了 UART2 控制器。等串口空闲后，再用下一步的 PING 确认设备在线；如果 `fuser` 列出了进程，先查清它正在做什么。
+
+### 3. 给舵机总线供电，查询设备 ID
+
+Radxa 可以靠 USB-C 开机，舵机电源由 HAT 单独提供。此前我们只给主板供电时，扫描结果为空。按板上标识核对极性、给 HAT 接好匹配的 7.4 V 2S 电池后，同一条命令收到了回应。
+
+```bash
+/usr/bin/python3 -c 'import serial; print(serial.__version__)'
+# 如果提示缺少 serial，在 Radxa 上安装
+# sudo apt update && sudo apt install -y python3-serial
+sudo /usr/bin/python3 ~/scan_hd1910.py
+```
+
+脚本以 1000000 bps 向 ID 0–253 发送 FT-HLS PING。我们收到 **16 个响应**：右腿 10–14、左腿 20–24、头颈和嘴部 30–34，另有 IMU 桥接模块 200。这里验证的是总线收发。编码器读数、IMU 数据质量和关节运动还需要另外验证。[只读扫描脚本](scripts/scan_hd1910.py)
+
+如果想查看板上运行时的状态，可以执行 `robotctl version`、`robotctl health` 和 `systemctl status robotd`。我们这台主板上已有程序，但查询时缺少后台 socket，systemd 也没有注册对应服务。当前外壳损坏，实机操作到此为止。
 
 ## 仿真录像
 
+先看一次直行。下面三只虚拟小鸭子都接到每秒向前 20 厘米的指令。左边只练过 5 轮，很快向前摔；中间练过 300 轮，能迈步却会走偏；右边使用 JoyandAI 的行走权重。点击动图可以看完整对照。
+
+[![5 轮、300 轮和官方策略的直行对照](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
+
 后来我们把实验扩展到八个动作，每个动作单独练。沿同一行从左往右看，可以比较同一套策略更新 100、1000、10000 次时的表现。每格都是一次实际回放，点击动图可看原始 MP4。「待归档」的位置会随录像发布补上。
 
-| 平地动作 | 100 次 PPO 更新 | 1000 次 PPO 更新 | 10000 次 PPO 更新 |
-|---|---|---|---|
-| 倒地起身 | [![standup-100 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.gif)](runs/2026-11-30-flat-skills/standup-100.mp4) | [![standup-1000 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.gif)](runs/2026-11-30-flat-skills/standup-1000.mp4) | [![standup-10000 · 回放 · 6 秒](runs/2026-11-30-flat-skills/standup-10000.gif)](runs/2026-11-30-flat-skills/standup-10000.mp4) |
-| 坐下与站起 | [![sitstand-100 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-100.gif)](runs/2026-11-30-flat-skills/sitstand-100.mp4) | [![sitstand-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-1000.gif)](runs/2026-11-30-flat-skills/sitstand-1000.mp4) | [![sitstand-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-10000.gif)](runs/2026-11-30-flat-skills/sitstand-10000.mp4) |
-| 平地行走 | [![walk-100 · 回放 · 1.8 秒](runs/2026-11-30-flat-skills/walk-100.gif)](runs/2026-11-30-flat-skills/walk-100.mp4) | [![walk-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-1000.gif)](runs/2026-11-30-flat-skills/walk-1000.mp4) | [![walk-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-10000.gif)](runs/2026-11-30-flat-skills/walk-10000.mp4) |
-| 地面拾取 | [![groundpick-100 · 回放 · 0.24 秒](runs/2026-11-30-flat-skills/groundpick-100.gif)](runs/2026-11-30-flat-skills/groundpick-100.mp4) | [![groundpick-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-1000.gif)](runs/2026-11-30-flat-skills/groundpick-1000.mp4) | 待归档 |
-| 右脚踢球 | 待归档 | 待归档 | 待归档 |
-| 左脚踢球 | 待归档 | 待归档 | 待归档 |
-| 前滚翻 | 待归档 | 待归档 | 待归档 |
-| 行走与跌倒恢复 | 待归档 | 待归档 | 待归档 |
+| 平地动作 | 100 次 PPO 更新 | 1000 次 PPO 更新 | 10000 次 PPO 更新 | 官方权重 |
+|---|---|---|---|---|
+| 倒地起身 | [![standup-100 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.gif)](runs/2026-11-30-flat-skills/standup-100.mp4) | [![standup-1000 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.gif)](runs/2026-11-30-flat-skills/standup-1000.mp4) | [![standup-10000 · 回放 · 6 秒](runs/2026-11-30-flat-skills/standup-10000.gif)](runs/2026-11-30-flat-skills/standup-10000.mp4) | 该版本未发布独立起身权重 |
+| 坐下与站起 | [![sitstand-100 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-100.gif)](runs/2026-11-30-flat-skills/sitstand-100.mp4) | [![sitstand-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-1000.gif)](runs/2026-11-30-flat-skills/sitstand-1000.mp4) | [![sitstand-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-10000.gif)](runs/2026-11-30-flat-skills/sitstand-10000.mp4) | [![官方坐下与站起回放](runs/official-b68c608/sitstand.gif)](runs/official-b68c608/sitstand.mp4) |
+| 平地行走 | [![walk-100 · 回放 · 1.8 秒](runs/2026-11-30-flat-skills/walk-100.gif)](runs/2026-11-30-flat-skills/walk-100.mp4) | [![walk-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-1000.gif)](runs/2026-11-30-flat-skills/walk-1000.mp4) | [![walk-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-10000.gif)](runs/2026-11-30-flat-skills/walk-10000.mp4) | [![官方平地行走回放](runs/official-b68c608/walk.gif)](runs/official-b68c608/walk.mp4) |
+| 地面拾取 | [![groundpick-100 · 回放 · 0.24 秒](runs/2026-11-30-flat-skills/groundpick-100.gif)](runs/2026-11-30-flat-skills/groundpick-100.mp4) | [![groundpick-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-1000.gif)](runs/2026-11-30-flat-skills/groundpick-1000.mp4) | 待归档 | [![官方地面拾取回放](runs/official-b68c608/groundpick.gif)](runs/official-b68c608/groundpick.mp4) |
+| 右脚踢球 | 待归档 | 待归档 | 待归档 | [![官方右脚踢球回放](runs/official-b68c608/rightkick.gif)](runs/official-b68c608/rightkick.mp4) |
+| 左脚踢球 | 待归档 | 待归档 | 待归档 | 该版本未发布左脚权重 |
+| 前滚翻 | 待归档 | 待归档 | 待归档 | [![官方前滚翻回放](runs/official-b68c608/roulade.gif)](runs/official-b68c608/roulade.mp4) |
+| 行走与跌倒恢复 | 待归档 | 待归档 | 待归档 | [![官方行走与跌倒恢复回放](runs/official-b68c608/velstand.gif)](runs/official-b68c608/velstand.mp4) |
+
+最后一列用 JoyandAI 发布的六个 ONNX 在对应动作的同一套仿真回放配置下运行（seed 42）。点击动图可看完整录像。官方的 `OpenMD_stand.onnx` 对应「行走与跌倒恢复」；独立倒地起身和左脚踢球在这个版本中没有单独发布。权重文件已按官方清单逐个核对 SHA-256。[官方模型清单](https://github.com/JoyandAI/OpenMicroDuck/blob/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies/OpenMD_policy_settings_20261028.json)
 
 **看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。我们因此安排了一次续训，想看看练到 15000 轮时，它在同样的指令下能不能站得更直。[续训设置与命令](#sitstand-extra)
 
@@ -220,29 +264,26 @@ python runs/2026-11-28-a100-300/plot_training.py
 
 <a id="environment-2"></a>
 
-### 已迁移的实验服务器
+### 选定自己的工作目录
 
-现有源码、依赖和权重已迁到 `/home/students/user/myf/OpenMicroDuck-Lab`。登录服务器后可直接使用已有虚拟环境：
+在 **GPU 服务器** 上进入你克隆的本仓库，执行下面这行。后续命令中的 `OPENMD_ROOT` 都指向这个目录；换一个终端后，在仓库中重新执行即可。
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-pwd -P
-.venv/bin/python --version
+export OPENMD_ROOT="$(git rev-parse --show-toplevel)"
 ```
 
-接着运行[5 轮训练命令](#lessons-3)。以下安装段供首次搭建新的训练环境时使用。
+如果已有训练环境，执行 `"$OPENMD_ROOT/microduck_rl/.venv/bin/python" --version` 检查解释器，然后跳到[5 轮训练](#lessons-3)。
 
 <a id="environment-3"></a>
 
 ### 首次安装
 
-先执行 `uname -m`、`nvidia-smi` 和 `df -h .`，确认 CPU 架构、获分配的 GPU 和目录余量。以下命令从可写目录执行，使用上游仓库的固定提交、系统 Python 3.12 和项目专用缓存。若 PATH 中尚无 uv，可先按[本次实验的安装记录](#smoke)把 uv 安装到项目目录。
+先执行 `uname -m`、`nvidia-smi` 和 `df -h .`，确认 CPU 架构、获分配的 GPU 和目录余量。以下命令从可写目录执行，使用上游仓库的固定提交、系统 Python 3.12 和项目专用缓存。先用 `uv --version` 确认 uv 已安装。
 
 ```bash
-mkdir -p /home/students/user/myf/OpenMicroDuck-Lab
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$OPENMD_ROOT"
 git clone --single-branch --branch openmd-training https://github.com/JoyandAI/microduck_rl.git
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
+cd "$OPENMD_ROOT/microduck_rl"
 git checkout --detach c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77
 python3.12 --version
 uv --version
@@ -256,7 +297,7 @@ uv pip check --python .venv/bin/python
 接着验证训练进程能在所选 GPU 上创建张量，并检查任务注册。示例沿用实验时分配的物理 GPU 0。
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
+cd "$OPENMD_ROOT/microduck_rl"
 export CUDA_VISIBLE_DEVICES=0
 .venv/bin/python -c 'import torch; print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0), torch.ones(1, device="cuda"))'
 .venv/bin/python scripts/check_openmd_training.py --registered-task Mjlab-Velocity-Flat-Backlash-OpenMD
@@ -288,7 +329,7 @@ export CUDA_VISIBLE_DEVICES=0
 下面是 5 轮实验的核心训练调用；完整脚本还记录 GPU 占用、起止时间和退出码。[实际启动脚本](runs/2026-11-28-a100-smoke/train.sh)
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
+cd "$OPENMD_ROOT/microduck_rl"
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
   .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
   --env.scene.num-envs 64 --agent.max-iterations 5 \
@@ -319,7 +360,7 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
 服务器上的训练环境见 [环境配置](#environment)。仓库的 `scripts/train_flat_skills.py` 应位于下列项目根目录的 scripts 子目录。先检查 GPU 和磁盘，确认 GPU 0 可用；已经启动队列时使用下一节的查看命令。
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$OPENMD_ROOT"
 nvidia-smi
 df -h .
 systemd-run --user --unit=openmd-flat-skills-10000-s42 \
@@ -333,7 +374,7 @@ systemd-run --user --unit=openmd-flat-skills-10000-s42 \
 ### 查看实际进度和产物
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$OPENMD_ROOT"
 journalctl --user -u openmd-flat-skills-10000-s42 -n 20 --no-pager
 tail -n 60 runs/flat_1024_s42_10000/standup/train.log
 find runs/flat_1024_s42_10000 -name 'update_*.onnx' | sort
@@ -350,7 +391,7 @@ find runs/flat_1024_s42_10000 -name 'update_*.onnx' | sort
 这次续训以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$OPENMD_ROOT"
 systemd-run --user --unit=openmd-sitstand-15000 \
   --setenv=CUDA_VISIBLE_DEVICES=1 --setenv=OMP_NUM_THREADS=4 \
   --setenv=PYTHONUNBUFFERED=1 --setenv=MUJOCO_GL=egl --setenv=WANDB_MODE=offline \
@@ -363,7 +404,7 @@ journalctl --user -u openmd-sitstand-15000 -f
 坐站续训期间，前滚翻作为独立进程使用同一张卡，分别保存模型和日志。前滚翻仍使用 1024 个环境、seed 42，展示 100、1000、10000 次更新。该次运行的启动命令如下。
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$OPENMD_ROOT"
 mkdir -p runs/flat_1024_s42_10000/roulade
 systemd-run --user --unit=openmd-roulade-gpu1 \
   --property=StandardOutput=append:"$PWD/runs/flat_1024_s42_10000/roulade/train.log" \
@@ -386,839 +427,9 @@ systemd-run --user --unit=openmd-roulade-gpu1 \
 后台的录像队列会在权重落盘后生成 MP4，网页只列出完整录像。复现时在项目根目录启动一次录像队列：
 
 ```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
+cd "$OPENMD_ROOT"
 systemd-run --user --unit=openmd-flat-replay-10000 \
   /bin/bash "$PWD/scripts/render_flat_queue.sh"
 ```
 
 [录像队列](scripts/render_flat_queue.sh) · [MuJoCo 录像脚本](scripts/render_flat_skill.py) · [网页播放器](services/policy-gallery/viewer.py)
-
-## 实验原始记录
-
-要复画图、核对模型或排查环境差异，可以展开对应实验，按原始命令和日志逐项对照。
-
-<details>
-<summary>5 轮行走：安装、训练结果和 checkpoint 校验</summary>
-
-<a id="smoke"></a>
-
-## OpenMD 行走 PPO 冒烟测试
-
-2026-11-28 在一张 A100-PCIE-40GB 上完成 64 个仿真环境、5 次 PPO 迭代，seed 42。进程退出码 0。两张卡在安装前各占用 14 MiB，仅有 Xorg 图形进程。根分区和 /tmp 共用 2.9 TiB 文件系统，可用 1.6 TiB。驱动 580.178.04，Python 3.12.3，OpenMD 上游提交 c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77。
-
-<a id="smoke-1"></a>
-
-### 安装与执行
-
-服务器实验根目录为 /home/students/user/myf/OpenMicroDuck-Lab。首次尝试用系统 Python 建 bootstrap 环境时缺少 ensurepip。随后用已有 Miniconda 的 pip 将 uv 装入项目专用目录，依赖按上游 uv.lock 安装。以下是成功使用的安装命令（在 microduck_rl 目录内执行）。
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-~/miniconda3/bin/python -m pip install --target ../bootstrap-tools -i https://pypi.org/simple uv
-export PATH="$PWD/../bootstrap-tools/bin:$PATH" UV_CACHE_DIR="$PWD/../uv-cache" UV_PYTHON_PREFERENCE=only-system
-bash scripts/autodl_setup.sh --upstream --task Mjlab-Velocity-Flat-Backlash-OpenMD
-uv pip install --python .venv/bin/python --no-deps -e .
-uv pip check --python .venv/bin/python
-.venv/bin/python scripts/check_openmd_training.py
-~~~
-
-当时通过 Bash 启动训练。下方按迁移后的路径展示命令，原始日志保留当时的路径。完整脚本见 [train.sh](runs/2026-11-28-a100-smoke/train.sh)，内部执行以下命令。
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-export CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1
-.venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD --env.scene.num-envs 64 --agent.max-iterations 5 --agent.seed 42 --agent.logger tensorboard --agent.run-name smoke_a100_64x5_s42
-~~~
-
-<a id="smoke-2"></a>
-
-### 结果
-
-16:39:53 至 16:42:25（UTC+8），含首次 Warp 编译及退出，共 152 秒。训练器记录五轮累计约 10 秒。每轮 64 × 24 = 1536 个环境步，共 7680 步。每秒采样的整张 GPU 显存使用量最高 819 MiB。所有记录的 TensorBoard 标量有限，每轮 nan_state 均为 0。两个 checkpoint 各检查了 76 个张量，均为有限值。仿真仍有跌倒，五轮用于验证训练流程。启动时有 tyro 参数类型提示、执行器表达式同时匹配三个 site 的提示及 Warp API 弃用提示，全文在 train.log。
-
-|迭代|平均回报|价值损失|吞吐（环境步/秒）|
-|---:|---:|---:|---:|
-|0|-0.3693|0.03904|468|
-|1|-0.3447|0.05642|877|
-|2|-0.3607|0.03776|876|
-|3|-0.3933|0.03076|876|
-|4|-0.3341|0.02635|846|
-
-最终 checkpoint 为 model_4.pt。训练器自动写出的 ONNX 已用 scripts/check_openmd_training.py --onnx 验证输入输出及数值探针。此轮未单独评估步态。原始运行目录位于训练仓库的 logs/rsl_rl/openmd_velocity/20261128-164010_smoke_a100_64x5_s42。归档时移除终端颜色码，对事件文件名中的主机名做了替换，并将 ONNX 文件命名为 policy.onnx。params/ 保存实际生效的环境与 PPO 参数，scalars.json 包含全量标量，packages.txt 保存包版本。
-
-</details>
-
-<details>
-<summary>300 轮行走：训练命令和三段短回放的测量结果</summary>
-
-<a id="walk300"></a>
-
-## OpenMD 行走训练与官方策略对照
-
-2026-11-28，在 A100 上从头训练 OpenMD 带回差行走任务，1,024 个环境，300 轮，seed 42，24 步/环境/轮，共 7,372,800 个环境步。源码为 JoyandAI/microduck_rl 的 openmd-training 提交 c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77。训练仓库工作树干净，PPO 和奖励配置沿用上游。本次增加并行采样规模与迭代数。训练器记录的学习循环 10 分 57 秒。全部 TensorBoard 标量有限，300 轮 nan_state 均为零。训练平均回报由首轮 −0.392 变为末轮 15.900，训练平均回合长度由 23.53 步变为 234.37 步。检查了四个 checkpoint 内的数值张量及自动导出的 ONNX。实际训练脚本、配置、完整训练日志、TensorBoard 事件、模型及散列均在本目录。
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
-  .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
-  --env.scene.num-envs 1024 --agent.max-iterations 300 \
-  --agent.seed 42 --agent.save-interval 100 \
-  --agent.logger tensorboard --agent.run-name walk_a100_1024x300_s42
-~~~
-
-<a id="walk300-3"></a>
-
-### 观看短回放
-
-gallery 保存各权重的三次 4 秒单环境固定指令回放及 qpos。compare.mp4 取每套权重的第一个试验，并排展示原速及半速动作。三条轨迹的初始 qpos 一致。某条轨迹提前触发 70° 倾斜终止条件时，该画面停在终止帧，标记 FALL / held。300 轮策略在这三次短窗口内均存活，分别前进 0.630、0.567、0.507 米；官方策略分别前进 0.512、0.477、0.483 米。短窗口和 32 环境测试的初始状态与长度不同，请结合 10 秒速度和航向数据解读。指标、公开权重和所有测试均来自离线仿真。
-
-[实际训练命令](runs/2026-11-28-a100-300/train.sh) · [实验数据目录](runs/2026-11-28-a100-300/)
-
-</details>
-
-<details>
-<summary>5 轮权重的 ONNX 回放与视频录制</summary>
-
-<a id="replay"></a>
-
-## 五轮 PPO 的 ONNX 闭环回放
-
-使用上级目录 policy.onnx（SHA-256 d337186258e01329e024cf87165269d4b71088b988b3baed0ff29c41e27a4551）和原训练提交的 OpenMD 带回差行走任务 play 配置。在同一 seed 42 仿真会话中连续 reset 三次，每步从当前 61 维观测计算 14 维动作，物理在 A100 上运行。前向指令 0.20 m/s，侧向、偏航、头和身体指令为零；关闭外加推扰。每次最多观察 4 秒，达到终止条件时保留最后姿态。三次均触发 fell_over，具体时间和沿初始朝向的基座位移见 results.json。位移包含前倾和跌倒。
-
-服务器脚本位于训练仓库的同级目录 replay-smoke。以下命令在训练仓库运行。模拟输出包括实际 MuJoCo 编译模型 scene.mjb 与 50 Hz 的 qpos 序列。渲染器按记录的姿态绘帧。视频每次先原速再四分之一速，终止帧短暂停留。网页展示同一组轨迹，支持旋转视角、速度、暂停和选帧；网页将每次试验的初始水平位置移至原点，保留相对位移。
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 MUJOCO_GL=egl .venv/bin/python -u ../replay-smoke/simulate.py
-MUJOCO_GL=egl .venv/bin/python ../replay-smoke/render.py
-nohup .venv/bin/python -u ../replay-smoke/viewer.py > ../replay-smoke/viewer.log 2>&1 </dev/null &
-~~~
-
-服务监听服务器 127.0.0.1:18759。本机通过 SSH 将 127.0.0.1:18759 转发到服务器同一端口。视频为 960 × 576、25 fps、590 帧。归档的 episode-*.npy 保存各次仿真的姿态。
-
-[闭环仿真代码](runs/2026-11-28-a100-smoke/replay/simulate.py) · [视频渲染代码](runs/2026-11-28-a100-smoke/replay/render.py) · [逐次结果](runs/2026-11-28-a100-smoke/replay/results.json)
-
-</details>
-
-<details>
-<summary>实验室回放网页的部署和服务恢复</summary>
-
-<a id="gallery"></a>
-
-## OpenMicroDuck 权重回放服务
-
-训练项目使用 JoyandAI/microduck_rl 的 openmd-training 分支。训练入口、HD-1910 m6 模型、任务、奖励和 PPO 配方来自该分支及其依赖。本目录负责权重发现、固定指令仿真和三维展示。
-
-JoyandAI 官方行走参考权重来自 [OpenMicroDuck 固定版本](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies)，SHA-256 已与官方 settings JSON 核对。
-
-网页的“训练权重”选择一次已保存的 ONNX，“试验”选择这套权重的一条轨迹。取消循环播放后可逐控制步查看。三个试验与最早的 5 轮回放一致，每次最多 4 秒，前进指令 0.20 m/s，侧向、偏航、头身指令固定为零。模型若触发跌倒判据，最后一帧保留终止姿态。4 秒内的机身位移包含倾倒产生的位移。每个 checkpoint 的结果只覆盖这个测试条件。
-
-<a id="gallery-1"></a>
-
-### 目录和自动发现
-
-服务器的 /home/students/user/myf/OpenMicroDuck-Lab/gallery 存放本目录的 Python 程序。训练环境在同级 microduck_rl，原始回放模型在 replay-smoke/scene.mjb。import_policies.py 检查训练器自动输出的 logs/rsl_rl/openmd_velocity/<run>/*.onnx、对应 model_<i>.pt 及 params/env.yaml，只处理 OpenMD 带回差的行走场景。训练器会覆盖同一 run 的 ONNX 文件；扫描捕获到的稳定版本会连同 SHA-256、轮数和原始文件在 catalog 中独立留存。已被覆盖且未曾被扫描到的中间版本，可以从其 PT 用上游导出脚本另行导出。网页展示轮数为 checkpoint 编号加一。
-
-扫描任务在上次任务结束后约 30 秒执行，使用物理 GPU 1 做闭环仿真。发布完成后网页约 5 秒内更新候选项。发布采用临时目录加原子重命名，前端只读取已完成的目录。相机可自由旋转，播放读取预先记录的 qpos。
-
-<a id="gallery-2"></a>
-
-### 服务与恢复
-
-服务端用户级 systemd 管理 openmd-gallery.service（端口 18760）、openmd-policy-import.timer 和 openmd-gallery-health.timer。linger 使服务可在该用户退出后运行，并随服务器启动。网页进程异常退出后约 4 秒重启；健康检查每分钟检测 HTTP，两次失败后重启服务。服务器网络或供电中断期间页面不可用。Mac 用户级 launchd 管理 lab.openmd.gallery-forward，恢复通往 127.0.0.1:18760 的 SSH 转发。登录 Mac 并连接实验室网络后，可打开 http://127.0.0.1:18760/ 。专用转发密钥和主机配置仅在设备上保存。
-
-~~~bash
-systemctl --user status openmd-gallery.service
-systemctl --user list-timers 'openmd-*'
-journalctl --user -u openmd-policy-import -n 40
-~~~
-
-新一批八种平地动作的分阶段录像在网页“八个动作 · 分阶段仿真录像”中单独选择。可选节点为 100、1000 和 10000 次 PPO 更新。训练器写出 ONNX 后，录像队列在对应的任务环境中回放并发布 MP4，网页每五秒刷新一次列表。[启动命令和评估条件](#skills)
-
-[权重导入](services/policy-gallery/import_policies.py) · [行走评估](services/policy-gallery/evaluate.py) · [网页服务](services/policy-gallery/openmd-gallery.service) · [健康检查](services/policy-gallery/check-health.sh)
-
-</details>
-
-<details>
-<summary>首次 GPU 与磁盘预检记录</summary>
-
-<a id="preflight"></a>
-
-## OpenMD PPO 冒烟测试资源检查 · 2026-11-28
-
-状态为资源检查完成，训练未启动。服务器时间 16:29:27 至 16:29:49。SSH 默认通道在握手阶段超时，使用本机已有的同一目标备用路由成功登录。未修改 SSH 配置。
-
-<a id="preflight-1"></a>
-
-### 实际执行的资源检查
-
-在服务器执行以下两组只读命令。第一组返回 0。第二组返回 0（末条 free 的退出状态），其中 squeue 和 uv 均未在非交互 shell 的 PATH 中返回路径。
-
-~~~bash
-nvidia-smi; uname -m; df -h ~ /data
-~~~
-
-~~~bash
-for i in 1 2 3 4 5 6; do date +%T; nvidia-smi --query-gpu=index,utilization.gpu,memory.free,temperature.gpu --format=csv,noheader,nounits; sleep 2; done; ls -ld /data/"$(id -un)"; command -v squeue; command -v uv; df -h /tmp /dev/shm; free -h
-~~~
-
-架构 x86_64，驱动 570.124.06，nvidia-smi 显示 CUDA 12.8。每卡总显存 49140 MiB。16:29:27 的进程和显存快照如下。
-
-|GPU|活动计算进程（PID / 显存 MiB）|总占用 MiB|利用率|
-|---|---|---:|---:|
-|0|VLLM::Worker_TP0 2306189 / 23686，Python 2367984 / 7870|31573|0%|
-|1|VLLM::Worker_TP1 2306190 / 23686，Python 2367985 / 8266|31969|100%|
-|2|Python 2150774 / 27988|28003|12%|
-|3|Python 2151926 / 28088|28101|82%|
-
-连续采样，每格依次为利用率（%）、空闲显存（MiB）、温度（°C）。
-
-|时间|GPU 0|GPU 1|GPU 2|GPU 3|
-|---|---|---|---|---|
-|16:29:36|100 / 16978 / 78|100 / 16582 / 85|41 / 20548 / 86|5 / 20450 / 74|
-|16:29:38|0 / 16978 / 75|0 / 16582 / 83|70 / 20548 / 86|0 / 20450 / 74|
-|16:29:40|0 / 16978 / 74|100 / 16582 / 85|100 / 20548 / 87|12 / 20450 / 75|
-|16:29:43|100 / 16978 / 77|100 / 16582 / 85|18 / 20548 / 84|100 / 20450 / 79|
-|16:29:45|0 / 16978 / 75|100 / 16582 / 87|3 / 20548 / 85|45 / 20450 / 78|
-|16:29:47|0 / 16978 / 74|100 / 16582 / 86|63 / 20548 / 86|3 / 20450 / 76|
-
-家目录和 /tmp 位于根分区，总量 916G，已用 861G，可用 9.2G，使用率 99%。/data 总量 13T，已用 12T，可用 203G，使用率 99%。/dev/shm 可用 63G。物理内存 125 GiB，可用 73 GiB。交换空间 9.0 GiB，已用 7.2 GiB。
-
-<a id="preflight-2"></a>
-
-### 执行决定与待运行命令
-
-四张卡均有活跃计算任务，每张在采样中都达到过 100% 利用率。本次按共享服务器现有负载暂缓安装与训练。实际执行的训练命令为零条，实际 PPO 更新为零次。没有训练退出码、显存峰值、损失、checkpoint 或 TensorBoard 事件文件。
-
-以下仅为下次获得资源后，在训练仓库中激活独立环境后运行的命令。训练前重新检查资源并绑定获分配 GPU。核对参数使用的上游 openmd-training 提交为 c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77。
-
-~~~bash
-train Mjlab-Velocity-Flat-Backlash-OpenMD \
-  --env.scene.num-envs 64 \
-  --agent.max-iterations 5 \
-  --agent.seed 42 \
-  --agent.logger tensorboard \
-  --agent.run-name "smoke_m6_$(date +%Y%m%d_%H%M%S)"
-~~~
-
-</details>
-
-<a id="home-4"></a>
-<a id="hardware"></a>
-
-## 硬件调试与项目交接
-
-接入 7.4 V 电池给舵机总线供电后，Radxa 收到了 15 个舵机和 ID 200 的 IMU 桥接模块的 PING 响应。当时验证到了这一步。关节控制、IMU 数据质量和真实行走仍待验证，板端后台服务也有待修复。[当时的只读扫描脚本](scripts/scan_hd1910.py)
-
-<details>
-<summary>Radxa 启动、Debian 与 SSH</summary>
-
-<a id="archive-01"></a>
-
-## 01 · Radxa ZERO 3W: Debian, networking & SSH
-
-This field guide assumes a Radxa ZERO 3W booted into Debian Bookworm, with keyboard/HDMI initially available. The macOS laptop is the **SSH client**, not the runtime machine.
-
-<a id="archive-01-1"></a>
-
-### Boot and network
-
-1. Flash the correct board-compatible system image to a microSD using balenaEtcher (confirm the target disk first). Avoid overwriting existing media until it is backed up.
-2. Power Radxa from a correct **5 V** supply, according to the board power documentation. HDMI output alone does not prove a successful or unsuccessful boot; some images are headless.
-3. From a local Debian terminal on the board, bring up Wi-Fi. If `nmtui` is installed, `sudo nmtui` → **Activate a connection**. Use the *same LAN* as the Mac. Otherwise check `nmcli`, `ip a` and the router's DHCP clients.
-4. On Radxa, discover address and login name:
-
-~~~bash
-whoami
-hostname -I
-ip -brief address
-~~~
-
-5. Install/enable SSH **on Radxa** if needed:
-
-~~~bash
-sudo apt update
-sudo apt install -y openssh-server
-sudo systemctl enable --now ssh
-systemctl status ssh --no-pager -l
-~~~
-
-6. On the Mac, connect with the actual values (example IP is **not** the saved device address):
-
-~~~bash
-ssh radxa@<RADXA_IP>
-~~~
-
-On first login verify the host fingerprint before accepting it, and use your Debian password. There is **no** need to install servo SDKs on macOS.
-
-<a id="archive-01-2"></a>
-
-### SSH troubleshooting
-
-If SSH says `Connection closed by <IP> port 22`, the remote end accepted transport then closed it; do not assume Wi-Fi failure. On Radxa check:
-
-~~~bash
-hostname -I
-whoami
-sudo systemctl status ssh --no-pager -l
-sudo journalctl -u ssh -b -n 40 --no-pager
-sudo ss -lntp | grep ':22'
-~~~
-
-On Mac:
-
-~~~bash
-ssh -vvv <USERNAME>@<RADXA_IP>
-~~~
-
-If the command `ssh` is absent on Debian, install `openssh-server`. If `sshd -t` reports errors, fix those before restarting the service. Do not expose the board's SSH port to the public internet for this experiment.
-
-<a id="archive-01-3"></a>
-
-### Distinguish machines
-
-- `(base) ...@Mac ... %` is a command run on the Mac.
-- `radxa@radxa-zero3:~$` is a shell **on the Radxa**.
-- `python3-serial`, `/dev/ttyS2` and `robotctl` diagnostics run **on Radxa**.
-- GPU PPO training is a third environment, an independent Linux NVIDIA server; **do not train on the physical robot**.
-
-<a id="archive-01-4"></a>
-
-### References
-
-- [Radxa ZERO 3 documentation](https://docs.radxa.com/zero/zero3)
-- [OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck)
-
-</details>
-
-<details>
-<summary>Zero Robot HAT、UART2 与供电</summary>
-
-<a id="archive-02"></a>
-
-## 02 · Zero Robot HAT, UART2 and power safety
-
-<a id="archive-02-1"></a>
-
-### Physical chain
-
-```text
-Mac (SSH terminal)       Linux/NVIDIA server (offline training, unrelated to servo bus)
-     | Wi-Fi
-Radxa ZERO 3W (Debian)
-     | UART2_M0, /dev/ttyS2 through 40-pin header
-Zero Robot HAT (half-duplex TTL bus transceiver)
-     | servo TTL data + verified servo power rail
-HD-1910-C001 bus servos (15 joints) + probable IMU-to-servo bridge ID 200
-```
-
-The board's own USB-C supply and the **servo rail** are not interchangeable. In our test, SSH and `/dev/ttyS2` worked with no servo-bus replies until the HAT servo bus was separately powered.
-
-<a id="archive-02-2"></a>
-
-### Electrical precautions
-
-- OpenMicroDuck reference BOM lists a **7.4 V nominal, 2S lithium-ion pack**, **8.4 V fully charged**. This is *not* a recommendation to plug it into any fitting 2-pin socket.
-- Identify your **exact HAT PCB revision**, battery-input terminal, marked voltage and polarity, harness pinout and protection circuitry before connecting power. Confirm with a multimeter if qualified.
-- **Never apply 7.4 V/8.4 V to Radxa USB-C or the 5 V GPIO rails.** The battery needs the designated HAT/bridge power input only.
-- Power off and unplug sources before changing HAT seating, servo connectors, battery wiring or adding a voltmeter in resistance/continuity mode.
-- Check for current rating, no pin reversal, no damaged cells, no short circuits, normal temperature. Use a compatible protected pack and proper charger. If unsure, get a competent lab supervisor to check it.
-- A broken 3D-printed shell requires avoiding motor activation, `robotctl robot init`, movement commands and policy deployment regardless of successful ping.
-
-<a id="archive-02-3"></a>
-
-### UART2: software validation only
-
-```bash
-ls -l /dev/ttyS2
-sudo fuser -v /dev/ttyS2 2>/dev/null
-sudo dmesg | grep -Ei 'ttyS2|fiq|uart2' | tail -n 40
-grep -A 12 '^\[bus\]' /etc/robot/robotd.toml
-```
-
-Observed from the actual machine:
-
-```text
-fe660000.serial: ttyS2 at MMIO 0xfe660000 ... base_baud = 1500000 ... 16550A
-[platform] variant = "open_microduck"
-[bus] port = "/dev/ttyS2", driver = "hd1910"
-```
-
-`base_baud` is driver metadata; the validated field test sets **1,000,000 bps** explicitly. Likewise, `Registered FIQ tty driver` alone **does not demonstrate** a conflict. The existence of the `ttyS2` character device does not in isolation prove correct pinmux, HAT circuitry or physical servo power. The successful Ping replies are stronger end-to-end evidence.
-
-The UART2_M0 pin functions are commonly mapped to 40-pin **Pin 8 (TX)** and **Pin 10 (RX)**, with board ground (e.g. Pin 6). Do not connect a single-wire servo bus directly to these CMOS UART signals: the HAT is responsible for the half-duplex electrical interface. Verify your HAT and overlay using board docs; do not alter the bootloader simply because the ping returned zero.
-
-<a id="archive-02-4"></a>
-
-### References
-
-- [Radxa ZERO 3 docs](https://docs.radxa.com/zero/zero3)
-- [OpenMicroDuck hardware BOM](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/bom.md)
-- [OpenMicroDuck servo notes](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/servo.md)
-
-</details>
-
-<details>
-<summary>舵机 ID 扫描与原始输出</summary>
-
-<a id="archive-03"></a>
-
-## 03 · HD1910 / FT-HLS: read-only servo ID discovery
-
-<a id="archive-03-1"></a>
-
-### Prerequisites
-
-- Radxa ZERO 3W Debian and SSH working.
-- Zero Robot HAT seated on the correct 40-pin header.
-- Servo bus has **independent power** via the intended HAT power input; verify polarity, wiring, and battery limits before switching it on. Radxa USB-C alone does not establish servo-bus power.
-- `/dev/ttyS2` maps to the HAT UART2 path, has the correct pinmux, and is not owned by `robotd`, a serial console, or another application.
-- Confirm `/etc/robot/robotd.toml` says `variant = "open_microduck"` and `driver = "hd1910"`. This script is **not** for original XL330 Dynamixel 2.0 devices.
-- Hardware shell is damaged: read-only Ping only. Do not enable torque, set position, change IDs or run robot init.
-
-<a id="archive-03-2"></a>
-
-### 1. Verify the serial path and config (non-mutating)
-
-~~~bash
-ls -l /dev/ttyS* /dev/ttyUSB* /dev/ttyACM* 2>/dev/null
-sudo fuser -v /dev/ttyS2 2>/dev/null
-sudo dmesg | grep -Ei 'fiq|ttyS2|uart2' | tail -n 40
-grep -A 12 '^\[bus\]' /etc/robot/robotd.toml
-~~~
-
-Note: `Registered FIQ tty driver` by itself does not prove a UART2 conflict. `base_baud = 1500000` in dmesg is driver metadata; the scan explicitly uses 1,000,000 bps.
-
-<a id="archive-03-3"></a>
-
-### 2. Install only the needed serial Python package (on Radxa, not Mac)
-
-~~~bash
-sudo apt update
-sudo apt install -y python3-serial
-/usr/bin/python3 -c "import serial; print(serial.__version__)"
-~~~
-
-Field session used Debian Bookworm package `python3-serial 3.5-1.1` and printed `3.5`. Installation on Mac is unnecessary; Mac is only the SSH client.
-
-<a id="archive-03-4"></a>
-
-### 3. Execute the scan (non-motion, writes only the PING instruction to the UART)
-
-Copy `scripts/scan_hd1910.py` to `~/scan_hd1910.py` on the Radxa (e.g. scp from your Mac), then:
-
-~~~bash
-sudo /usr/bin/python3 ~/scan_hd1910.py
-~~~
-
-The program sends a **single-target Ping instruction** across IDs 0–253 at 1 Mbps, checks checksum and response ID, and prints responding IDs. It does not write position, torque, EEPROM or other control registers. A response alone does not guarantee a physically healthy joint.
-
-<a id="archive-03-5"></a>
-
-### 4. Verified field output (2026-11-28)
-
-~~~text
-Scanning /dev/ttyS2 at 1000000 bps
-Found servo ID: 10
-Found servo ID: 11
-Found servo ID: 12
-Found servo ID: 13
-Found servo ID: 14
-Found servo ID: 20
-Found servo ID: 21
-Found servo ID: 22
-Found servo ID: 23
-Found servo ID: 24
-Found servo ID: 30
-Found servo ID: 31
-Found servo ID: 32
-Found servo ID: 33
-Found servo ID: 34
-Found servo ID: 200
-Detected IDs: [10, 11, 12, 13, 14, 20, 21, 22, 23, 24, 30, 31, 32, 33, 34, 200]
-Total: 16
-~~~
-
-Per upstream [OpenMicroDuck joint map](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/README.md):
-
-| Device ID | Expected joint group |
-|---|---|
-| 10/11/12/13/14 | Right hip yaw / hip roll / hip pitch / knee / ankle |
-| 20/21/22/23/24 | Left hip yaw / hip roll / hip pitch / knee / ankle |
-| 30/31/32/33/34 | Neck pitch / head pitch / head yaw / head roll / mouth |
-| 200 | Likely IMU-to-servo bridge (responding on bus, not a 16th motion joint) |
-
-Duplicate IDs cannot be distinguished reliably by a shared-bus scan. Verify any discrepancies with each device isolated, powered down before rearranging connections.
-
-<a id="archive-03-6"></a>
-
-### 5. When nothing replies
-
-`Detected IDs: []` means **no validated response**, not “all servos are dead”. Check HAT servo power first (this was the real issue in the field session), then connector orientation, half-duplex translator, UART2 pinmux, device ownership, protocol/baud and physical cable continuity. Never brute-force write register values to “test”.
-
-</details>
-
-<details>
-<summary>robotctl 与后台服务诊断</summary>
-
-<a id="archive-04"></a>
-
-## 04 · Why robotctl works but robotd health is unavailable
-
-<a id="archive-04-1"></a>
-
-### Observed software and state
-
-The machine had `/usr/local/bin/robotctl` resolving to a binary under `/opt/robot/daemon/releases/0.13.3-stable-gate/bin/robotctl`; `robotctl version` printed `robotctl 0.13.2 rev unknown`. **The release path and printed binary version differ**; investigate before trying to deploy policies.
-
-`/opt/robot/daemon/current/bin/` contained `robotctl`, `robotd`, `configd`, `updaterd` and other daemons, but `systemctl status robotd` returned `Unit robotd.service could not be found`. `systemctl list-unit-files --all | grep ...` returned no matching service entries, `journalctl -u robotd` returned no entries, and `robotctl health` showed missing sockets:
-
-- `/run/robotd.sock`
-- `/run/configd.sock`
-- `/run/updaterd.sock`
-
-**Interpretation:** the binaries exist, but the service units were not registered/installed and no daemons were listening at the expected sockets. This is not a missing Python servo library and not proof of hardware failure.
-
-<a id="archive-04-2"></a>
-
-### Read-only inspection commands
-
-~~~bash
-robotctl --help
-robotctl version
-robotctl health
-readlink -f /usr/local/bin/robotctl
-ls -lah /opt/robot/daemon/current/bin/
-find /opt/robot/daemon/current -type f \( -name 'robotd.service' -o -name 'configd.service' -o -name 'updaterd.service' \) -print
-systemctl list-unit-files --all | grep -Ei 'robotd|configd|updaterd' || true
-systemctl status robotd --no-pager -l
-sudo journalctl -u robotd -b -n 40 --no-pager
-ls -lah /etc/robot
-grep -A 15 '^\[bus\]' /etc/robot/robotd.toml
-~~~
-
-<a id="archive-04-3"></a>
-
-### No blind service installation
-
-Do **not** invent a minimal `robotd.service` or use a random `ExecStart` taken from unrelated hardware. The official deployment lifecycle can include environment variables, dependent services, updater logic, runtime libraries, policy paths, udev and hardware initialization. Restoring a unit requires comparing the installed release with the **matching upstream revision** and installation scripts.
-
-Do not run `sudo systemctl start robotd`, `robotctl robot init`, `robotctl robot relax`, policy load or any motion commands until the broken shell is repaired and the mechanism mechanically supported. Start/initialization may touch firmware, torque and joint targets even if the intention is only “health.”
-
-If the goal is **only** to establish bus presence, use the isolated read-only Ping script while `robotd` is stopped; it successfully confirmed 16 replies during this field test.
-
-<a id="archive-04-4"></a>
-
-### After physical repair: acceptance gates
-
-1. Verify safe mechanics, power, polarity, joint orientation, free range and absence of obstructions.
-2. Restore **version-matched** daemon services according to project scripts.
-3. Confirm all 15 joints and ID 200, battery telemetry, IMU orientation and per-joint positions; compare to the physical assembly.
-4. Verify policy ONNX shape, model provenance, action scaling and HOME joint order; only then attempt supported actuator enable and progressively bounded movement.
-5. Keep an accessible emergency stop / power disconnect and a mechanical stand that cannot drop the robot when torque changes.
-
-Official context: [runtime architecture](https://github.com/pollen-robotics/microduck/blob/main/docs/design/robotd-design.md), [OpenMicroDuck architecture](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/architecture.md).
-
-</details>
-
-<details>
-<summary>排障记录与诊断命令</summary>
-
-<a id="archive-06"></a>
-
-## 06 · Troubleshooting matrix & observed session
-
-<a id="archive-06-1"></a>
-
-### Actual session — 2026-11-28
-
-**Board:** Radxa ZERO 3W, Debian Bookworm, Zero Robot HAT, FT-HLS HD1910 servos.
-
-**Observed:** `/dev/ttyS1` and `/dev/ttyS2` were present; no `ttyUSB` / `ttyACM` device; `fuser /dev/ttyS2` empty. Kernel printed `fe660000.serial: ttyS2 ... 16550A`. Robot configuration: `variant = "open_microduck"`, `driver = "hd1910"`, `port = "/dev/ttyS2"`.
-
-Before HAT servo power, a full read-only Ping scan at 1 Mbps returned `Detected IDs: []` / `Total: 0`; sample ID 1/10/11/20/30 all read `RX: EMPTY`. After powering the HAT using the correct 7.4 V battery configuration, unchanged scan returned IDs 10–14, 20–24, 30–34, 200 (16 responses).
-
-**Result interpretation:** Powering the servo rail resolved the observed “zero responses” case. Servo motion, torque safety, IMU data quality, policy inference and training remain unverified.
-
-<a id="archive-06-2"></a>
-
-### Symptoms and next checks
-
-| Symptom | Likely areas | Safe first action |
-|---|---|---|
-| HDMI no signal | Input/cable, OS image lacks desktop, boot failure | Check network / SSH; use 3.3 V UART for boot logs if necessary |
-| SSH “Connection closed by ... port 22” | Service/config/remote end closes session | On Radxa check `systemctl status ssh`, `journalctl -u ssh`, then Mac `ssh -vvv` |
-| `/dev/ttyS2` missing | Device tree / kernel overlay | Inspect `dmesg` and board image; do not short pins |
-| `ttyS2` exists but Ping `Total: 0` | Servo power, HAT/half-duplex, pinmux, cable, protocol/baud | **Check servo power first**, then UART wiring and ownership |
-| `Registered FIQ tty driver` | Kernel registered FIQ driver | Do not infer UART is occupied without more evidence |
-| `robotctl health` cannot reach sockets | Missing/stopped robot services | Inspect installed binaries, systemd units and config read-only |
-| 16 Ping replies but no motion | Ping is not actuation/IMU test | Do not attempt motion with broken shell |
-| PPO OpenMD task not listed | Wrong Git branch, missing editable installation | Verify `python scripts/check_openmd_training.py` and task ID |
-| CUDA OOM in training | Too many concurrent envs or shared GPU load | Reduce env count; obey lab sharing policy |
-
-<a id="archive-06-3"></a>
-
-### Read-only diagnostics bundle (safe with broken shell)
-
-~~~bash
-whoami
-hostname -I
-ls -l /dev/ttyS* 2>/dev/null
-sudo fuser -v /dev/ttyS2 2>/dev/null
-sudo dmesg | grep -Ei 'ttyS2|fiq|uart2' | tail -n 30
-robotctl --help
-robotctl version
-robotctl health
-systemctl status robotd --no-pager -l
-ls -lah /opt/robot/daemon/current/bin/
-grep -A 12 '^\[bus\]' /etc/robot/robotd.toml
-~~~
-
-Keep real IP addresses, passwords and SSH keys out of shared issue reports.
-
-</details>
-
-<details>
-<summary>早期离线训练计划（历史版本）</summary>
-
-<a id="archive-05"></a>
-
-## 05 · Offline OpenMD reinforcement learning: lab GPU playbook
-
-**Historical plan.** This playbook predates the lab runs. See the [completed smoke test](#smoke) and the [300-iteration experiment](#walk300) for the commands and measured results. No motion commands need to be sent to the damaged physical robot.
-
-<a id="archive-05-1"></a>
-
-### Repositories and the correct task
-
-- [JoyandAI/OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck): robot design, six ONNX policies, CPU-only Motion Lab. Motion Lab **replays policies**, it is **not** PPO training.
-- [JoyandAI/microduck_rl](https://github.com/JoyandAI/microduck_rl): MJLab + MuJoCo Warp + PPO training.
-- Use the dedicated HD1910 robot / BAM m6 task `Mjlab-Velocity-Flat-Backlash-OpenMD` rather than `...MicroDuck` (original XL330).
-- Training uses an NVIDIA GPU, normally on Ubuntu x86_64. A macOS laptop can run CPU-only Motion Lab; Radxa is intended for later 50 Hz inference, not large-scale PPO training.
-- OpenMD observation/actions: **[1,61] → [1,14]**, with 14 actuated motion joints (mouth not part of network output); separate ID 200 is the likely IMU bridge.
-
-Upstream docs:
-- [OpenMicroDuck PPO 训练教程](https://github.com/JoyandAI/microduck_rl/blob/openmd-training/docs/OpenMicroDuck_PPO%E8%AE%AD%E7%BB%83%E6%95%99%E7%A8%8B.md)
-- [AutoDL setup and StandUp retraining](https://github.com/JoyandAI/microduck_rl/blob/openmd-training/docs/autodl_standup_retrain_guide.md)
-- [Task index](https://github.com/JoyandAI/microduck_rl/blob/develop/docs/OpenMicroDuck_retrain_guide.md)
-
-<a id="archive-05-2"></a>
-
-### Phase A — GPU and storage inventory (no installs yet)
-
-Run **on the lab GPU server, not on Radxa**:
-
-~~~bash
-uname -m
-nvidia-smi
-df -h /home/students/user/myf/OpenMicroDuck-Lab
-python3 --version
-which python3 git
-~~~
-
-Confirm lab policy / other users' GPU load. Use a writable project directory with sufficient storage for CUDA wheels and checkpoints; avoid arbitrary `sudo apt upgrade` on shared servers. Never publish SSH passwords, keys, private IPs, hostnames, environment secrets or W&B tokens.
-
-<a id="archive-05-3"></a>
-
-### Phase B — fetch the exact OpenMD training branch
-
-The migrated lab checkout is ready. Clone the training repository only for a fresh installation.
-
-~~~bash
-mkdir -p /home/students/user/myf/OpenMicroDuck-Lab
-cd /home/students/user/myf/OpenMicroDuck-Lab
-if [ ! -d microduck_rl ]; then
-  git clone --single-branch --branch openmd-training https://github.com/JoyandAI/microduck_rl.git
-fi
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-git status --short
-git rev-parse --short HEAD
-ls scripts/check_openmd_training.py src/mjlab_microduck/tasks/openmd_env_cfg.py vendor/bam/bam/params/hd1910/m6.json
-~~~
-
-Pin the actual commit SHA in your run notes. In a shared lab, use the correct conda/module CUDA environment and do not interfere with running jobs.
-
-<a id="archive-05-4"></a>
-
-### Phase C — install and verify training dependencies
-
-~~~bash
-# Install uv only if not already present.
-command -v uv || (curl -LsSf https://astral.sh/uv/install.sh | sh)
-export PATH="$HOME/.local/bin:$PATH"
-uv python install 3.12
-export UV_HTTP_TIMEOUT=600
-bash scripts/autodl_setup.sh --task Mjlab-Velocity-Flat-Backlash-OpenMD
-uv pip install --python .venv/bin/python --no-deps -e .
-source .venv/bin/activate
-uv pip check --python .venv/bin/python
-python - <<'PY'
-import torch
-print("Torch:", torch.__version__, "CUDA:", torch.version.cuda)
-assert torch.cuda.is_available(), "CUDA is not available; inspect driver/torch build"
-print("GPU:", torch.cuda.get_device_name(0))
-print("CUDA tensor:", torch.ones(1, device="cuda").item())
-PY
-python scripts/check_openmd_training.py
-~~~
-
-Look for `HD-1910 m6 OK` and correct OpenMD task registration. The upstream install script derives package constraints from `uv.lock`; avoid substituting unrelated versions by hand.
-
-<a id="archive-05-5"></a>
-
-### Phase D — smoke-test PPO before a long run
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-TASK=Mjlab-Velocity-Flat-Backlash-OpenMD
-TAG=$(date +%Y%m%d_%H%M%S)
-.venv/bin/train "$TASK" --env.scene.num-envs 64 --agent.max-iterations 5 \
-  --agent.seed 42 --agent.logger tensorboard --agent.run-name "smoke_m6_$TAG"
-~~~
-
-Pass if five updates complete, losses/rewards are finite, no `nan_state` episodes, logs/checkpoint are generated, and the virtual robot assets load correctly. This is **not yet a trained walking gait**.
-
-<a id="archive-05-6"></a>
-
-### Phase E — full baseline training on approved GPU resources
-
-Upstream illustrative budget (tune after monitoring actual VRAM and throughput):
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-TASK=Mjlab-Velocity-Flat-Backlash-OpenMD
-TAG=$(date +%Y%m%d_%H%M%S)
-.venv/bin/train "$TASK" --env.scene.num-envs 4096 --agent.max-iterations 10000 \
-  --agent.seed 42 --agent.save-interval 250 \
-  --agent.logger tensorboard --agent.run-name "walk_m6_$TAG"
-~~~
-
-On shared GPUs, first test lower concurrency (e.g. 512/1024 envs) and arrange exclusive or scheduled GPU usage. **VRAM free does not mean compute free**. Log git commit, task ID, seeds, environment count, curriculum, BAM m6 checksum, GPU, driver and dependency versions.
-
-<a id="archive-05-7"></a>
-
-### Phase F — eval, checkpoint selection and export
-
-Locate your run and checkpoint (adjust path to actual experiment directory):
-
-~~~bash
-find logs/rsl_rl/openmd_velocity -type f -name 'model_*.pt' | sort -V | tail -10
-~~~
-
-After setting `PT=/absolute/path/to/model_xxxx.pt`:
-
-~~~bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-TASK=Mjlab-Velocity-Flat-Backlash-OpenMD
-PT=/absolute/path/to/model_xxxx.pt  # replace with YOUR checkpoint
-play "$TASK" --checkpoint-file "$PT" --num-envs 1 --viewer viser
-mkdir -p exports
-python scripts/export.py "$TASK" --checkpoint-file "$PT" --num-envs 1 --onnx-file exports/openmd_walk_candidate.onnx
-python scripts/check_openmd_training.py --onnx exports/openmd_walk_candidate.onnx
-~~~
-
-Export through the provided `scripts/export.py` so observation normalization is baked into ONNX. Validate 61D input/14D output, finite action values, and file SHA-256. Track multiple seeds; measure falling, stable walking, command-tracking error, slip, joint limits and cross-randomization robustness. Do not choose by reward alone. No real-hardware tests until the damaged shell is fixed and safety gates in [runtime diagnostics](#archive-04) are cleared.
-
-<a id="archive-05-8"></a>
-
-### Phase G — CPU Motion Lab preview (no new training)
-
-On your Mac (or compatible Linux desktop), independently:
-
-~~~bash
-git clone https://github.com/JoyandAI/OpenMicroDuck.git
-cd OpenMicroDuck/motion-lab
-./setup.sh
-./run.sh
-~~~
-
-The local browser visits `http://127.0.0.1:18765`. This runs pre-trained ONNX in CPU MuJoCo, not GPU PPO. It offers visual sanity checks of standing/walking etc. For evaluation of a newly trained `.pt`, prefer the matching mjlab task first; Motion Lab has its own modeling assumptions.
-
-<a id="archive-05-9"></a>
-
-### Exit criteria
-
-- [ ] Environment: NVIDIA + CUDA + HD1910 m6 preflight good.
-- [ ] 64×5 smoke training completes with valid checkpoint and no NaN.
-- [ ] Baseline training runs at an approved GPU budget with saved reproducibility metadata.
-- [ ] More than one checkpoint/seed evaluated on consistent physical settings.
-- [ ] ONNX exported with normalizer and shape verified.
-- [ ] New policy **not** deployed to damaged hardware.
-
-</details>
-
-<details>
-<summary>项目交接模板与上游资料</summary>
-
-<a id="handover"></a>
-
-## OpenMicroDuck Bring-up & Offline RL — reusable coding-agent prompt
-
-> Copy the following prompt into Codex, Claude Code, or another repo-aware coding assistant. Use the field notebook in this folder as observed evidence, not as an excuse to operate damaged hardware.
-
-<a id="handover-1"></a>
-
-### Prompt
-
-You are a senior robotics engineer, embedded Linux developer and reinforcement learning researcher. Help me reproduce and extend **JoyandAI/OpenMicroDuck** (HD1910 / Zero Robot HAT / Radxa ZERO 3W) and its **JoyandAI/microduck_rl** training repo.
-
-<a id="handover-2"></a>
-
-#### Known facts (verified in a real session)
-
-- Debian Bookworm on Radxa ZERO 3W, accessible through SSH from Mac.
-- `/dev/ttyS2` exists; `/etc/robot/robotd.toml` has `variant = "open_microduck"`, `driver = "hd1910"`, `port = "/dev/ttyS2"`.
-- `robotctl` and `robotd` binaries exist under `/opt/robot/daemon`, but systemd `robotd.service` was not registered; `robotctl health` could not reach runtime sockets.
-- A validated 1 Mbps FT-HLS read-only Ping discovered 10–14, 20–24, 30–34, and 200 **after** supplying separate 7.4 V 2S servo power. With no servo-rail power, discovery was empty.
-- Mechanical housing is BROKEN. No movement, torque enabling, `robot init`, `robot relax`, servo register writes or physical policy tests are authorized.
-- A Mac is for SSH and desktop playback. A separate lab NVIDIA GPU Linux machine will be used for PPO training; its specs and workload have not yet been collected.
-
-<a id="handover-3"></a>
-
-#### Mission
-
-Deliver a reproducible **offline-only sim training workflow** for HD1910 using the upstream OpenMD fork, preserving evidence and avoiding any claim of tests that were not actually run.
-
-<a id="handover-4"></a>
-
-#### Plan and outputs
-
-1. **Repo and environment audit**: inspect the latest upstream branches, docs, `pyproject.toml`, `uv.lock`, `scripts/autodl_setup.sh` and registered OpenMD tasks. Record actual commit hashes and command availability; never assume the original `MicroDuck` task is appropriate for OpenMD.
-2. **Lab GPU preflight**: collect `uname -m`, `nvidia-smi`, free storage/quota, CUDA driver/PyTorch compatibility, GPU contention and available writable paths. Never use shared GPUs without following allocation rules. Do not request SSH secrets.
-3. **Training environment**: clone `JoyandAI/microduck_rl` at the verified `openmd-training` branch (or a newer explicitly validated equivalent), install Python 3.12 + pinned uv dependencies, run `check_openmd_training.py`, check HD1910 BAM m6 calibration and task registration.
-4. **Smoke experiment**: run `Mjlab-Velocity-Flat-Backlash-OpenMD` with 64 virtual envs, 5 PPO updates, seed 42. Collect stdout, tracebacks, environment versions and metrics. Pass only if all steps and a checkpoint complete.
-5. **PPO baseline**: choose parallel env count after VRAM/load measurements, compare against the matching upstream baseline with `nvidia-smi` monitoring, TensorBoard logs, exact configs and source SHA. Use a known resource budget; do not start an unbounded run.
-6. **Evaluation**: fixed seeds and commands; measure NaN, fall/survival, command tracking, slip, joint limits, robustness across domains and realistic motion in rendered replay. Compare multiple checkpoints and include negative results.
-7. **Export and validate**: only via upstream `scripts/export.py` (normalizer baked into ONNX). Verify `[1,61] → [1,14]`, all finite outputs, SHA-256 and provenance. Do not auto-deploy.
-8. **Documentation and Git workflow**: write precise steps, exact commands and outputs into `OpenMicroDuck/docs`; add scripts with read-only defaults and tests. Prefer a feature branch and a reviewable PR. Never modify unrelated repos, never commit secrets or publish host addresses.
-
-<a id="handover-5"></a>
-
-#### Behavior requirements
-
-- Distinguish `VERIFIED`, `PLANNED`, `BLOCKED`, and `FAILED` at every major milestone.
-- Read tool/library help before issuing potentially destructive commands. Never assume `robotctl policy` exists in installed robotctl 0.13.2 just because another branch documents it.
-- Do not substitute original XL330/Dynamixel 2.0 with HD1910/FT-HLS.
-- All physical-robot commands remain read-only while the housing is broken. Do not modify bootloader, systemd unit files, GPIO pinmux or motor parameters automatically.
-- Provide a rollback for any future authorized configuration write.
-- If a dependency fails, isolate first failing package/command and present a targeted fix instead of broad system upgrades.
-- Be explicit that Motion Lab is a **CPU replay** UI, not PPO trainer.
-- Do not claim success until output, file, model metadata or benchmark evidence exists.
-
-<a id="handover-6"></a>
-
-#### Expected acceptance report
-
-Deliver: environment matrix, versioned install guide, full smoke-training log, baseline experiment definition, learning-curve summary, evaluation table with mean/std across seeds, validated ONNX export, and clearly identified deferred hardware tasks. A complete plan without a real GPU run is **planning only**, not experiment success.
-
-<a id="handover-7"></a>
-
-### Upstream references
-
-- [OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck)
-- [OpenMicroDuck / policies](https://github.com/JoyandAI/OpenMicroDuck/tree/main/policies)
-- [OpenMicroDuck Motion Lab](https://github.com/JoyandAI/OpenMicroDuck/tree/main/motion-lab)
-- [microduck_rl / openmd-training](https://github.com/JoyandAI/microduck_rl/tree/openmd-training)
-- [Chinese PPO training tutorial](https://github.com/JoyandAI/microduck_rl/blob/openmd-training/docs/OpenMicroDuck_PPO%E8%AE%AD%E7%BB%83%E6%95%99%E7%A8%8B.md)
-
-</details>
