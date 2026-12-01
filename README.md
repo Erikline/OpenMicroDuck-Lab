@@ -26,7 +26,7 @@
 | 前滚翻 | 待归档 | 待归档 | 待归档 |
 | 行走与跌倒恢复 | 待归档 | 待归档 | 待归档 |
 
-**看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。我们因此把坐站续训到累计 15000 轮作为追加实验，比较相同指令下的站姿。[续训设置与命令](#sitstand-extra)
+**看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。我们因此安排了一次续训，想看看练到 15000 轮时，它在同样的指令下能不能站得更直。[续训设置与命令](#sitstand-extra)
 
 想自己切换权重看，可以在实验室网络里打开回放页，先选策略类型，再选该动作的 ONNX 文件。[仿真回放页](http://127.0.0.1:18760/) · [使用说明](#skills-4)
 
@@ -78,7 +78,7 @@ PPO（近端策略优化）让许多只虚拟小鸭子一起试动作，用它�
 
 ## 小鸭子走路，究竟怎样打分？
 
-给小鸭子下一个指令：“每秒向前走 20 厘米，别横移，也别转弯。”如果它边走边向右拐，训练程序能察觉**此刻正在转弯**；如果它已经拐偏、随后沿新方向笔直向前，速度跟踪这两项又可以拿满分。俯视图能清楚显示它离起跑线越来越远，但本次配方中，**到起始直线的距离和相对起始朝向的累计偏角都没有直接计分项**。这是读懂 300 轮实验最重要的一点。[实际奖励配置](runs/2026-11-28-a100-300/params/env.yaml#L1609) · [俯视轨迹与终点分布](#walk300-4)
+给小鸭子下一个指令：“每秒向前走 20 厘米，别横移，也别转弯。”如果它边走边向右拐，训练程序能察觉**此刻正在转弯**；如果它已经拐偏、随后沿新方向笔直向前，速度跟踪这两项又可以拿满分。俯视图能清楚显示它离起跑线越来越远，但本次配方中，**到起始直线的距离和相对起始朝向的累计偏角都没有直接计分项**。[实际奖励配置](runs/2026-11-28-a100-300/params/env.yaml#L1609) · [俯视轨迹与终点分布](#walk300-4)
 
 <a id="rewards-1"></a>
 
@@ -230,7 +230,7 @@ pwd -P
 .venv/bin/python --version
 ```
 
-接着运行[第三课的训练命令](#lessons-3)。以下安装段供首次搭建新的训练环境时使用。
+接着运行[5 轮训练命令](#lessons-3)。以下安装段供首次搭建新的训练环境时使用。
 
 <a id="environment-3"></a>
 
@@ -262,7 +262,7 @@ export CUDA_VISIBLE_DEVICES=0
 .venv/bin/python scripts/check_openmd_training.py --registered-task Mjlab-Velocity-Flat-Backlash-OpenMD
 ```
 
-本次安装中 `uv pip check` 通过，任务预检识别出 HD-1910 m6，行走任务绑定 `get_openmd_walk_backlash_spec`。完成预检后，可接着运行[第三课的 5 轮冒烟测试](#lessons-3)。[原始预检输出](runs/2026-11-28-a100-smoke/task-check.txt)
+本次安装中 `uv pip check` 通过，任务预检识别出 HD-1910 m6，行走任务绑定 `get_openmd_walk_backlash_spec`。完成预检后，可接着运行[5 轮冒烟测试](#lessons-3)。[原始预检输出](runs/2026-11-28-a100-smoke/task-check.txt)
 
 <a id="environment-4"></a>
 
@@ -304,7 +304,7 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
 | 哪个文件用来继续训练？ | [model_4.pt](runs/2026-11-28-a100-smoke/model_4.pt) 保存 actor、critic 和优化器等状态。编号从 0 开始，所以 4 对应第 5 轮。 |
 | 哪个文件给模拟器选择动作？ | [policy.onnx](runs/2026-11-28-a100-smoke/policy.onnx) 用于推理，带观测归一化；[接口检查](runs/2026-11-28-a100-smoke/onnx-check.txt)验证了单个环境的输入形状为 1 × 61、输出为 1 × 14。 |
 
-完成以上验收后，下一步是让策略在仿真里实际控制小鸭子。每一步都把动作执行后的**新状态**送回同一策略，这叫闭环回放。[闭环回放实现](runs/2026-11-28-a100-smoke/replay/simulate.py) · [扩大至 300 轮的实际命令](runs/2026-11-28-a100-300/train.sh)
+可以用[权重校验脚本](runs/2026-11-28-a100-smoke/validate.py)复查这些数值。完成以上验收后，下一步是让策略在仿真里实际控制小鸭子。每一步都把动作执行后的**新状态**送回同一策略，这叫闭环回放。[闭环回放实现](runs/2026-11-28-a100-smoke/replay/simulate.py) · [扩大至 300 轮的实际命令](runs/2026-11-28-a100-300/train.sh)
 
 <a id="skills"></a>
 
@@ -347,7 +347,7 @@ find runs/flat_1024_s42_10000 -name 'update_*.onnx' | sort
 
 ### 把坐站续训到 15000 轮
 
-**坐站追加实验（累计 15000 次更新）**。以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
+这次续训以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
 
 ```bash
 cd /home/students/user/myf/OpenMicroDuck-Lab
@@ -358,7 +358,9 @@ systemd-run --user --unit=openmd-sitstand-15000 \
 journalctl --user -u openmd-sitstand-15000 -f
 ```
 
-**GPU 1 同卡并行**。坐站续训期间，前滚翻作为独立进程使用同一张卡，分别保存模型和日志。前滚翻仍使用 1024 个环境、seed 42，展示 100、1000、10000 次更新。该次运行的启动命令如下。
+### 让前滚翻和坐站共享 GPU 1
+
+坐站续训期间，前滚翻作为独立进程使用同一张卡，分别保存模型和日志。前滚翻仍使用 1024 个环境、seed 42，展示 100、1000、10000 次更新。该次运行的启动命令如下。
 
 ```bash
 cd /home/students/user/myf/OpenMicroDuck-Lab
@@ -368,8 +370,6 @@ systemd-run --user --unit=openmd-roulade-gpu1 \
   --property=StandardError=inherit --setenv=CUDA_VISIBLE_DEVICES=1 \
   "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/train_flat_skills.py" roulade
 ```
-
-较早的行走实验有两段完整录像：
 
 <a id="skills-3"></a>
 
