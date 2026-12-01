@@ -17,6 +17,17 @@
 | 前滚翻 | 待归档 | 待归档 | 待归档 |
 | 行走与跌倒恢复 | 待归档 | 待归档 | 待归档 |
 
+**坐站追加实验（累计 15000 次更新）**。以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
+
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+systemd-run --user --unit=openmd-sitstand-15000 \
+  --setenv=CUDA_VISIBLE_DEVICES=1 --setenv=OMP_NUM_THREADS=4 \
+  --setenv=PYTHONUNBUFFERED=1 --setenv=MUJOCO_GL=egl --setenv=WANDB_MODE=offline \
+  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/resume_sitstand.py"
+journalctl --user -u openmd-sitstand-15000 -f
+```
+
 较早的行走实验有两段完整录像：
 
 - [5 轮策略的三次跌倒回放](runs/2026-11-28-a100-smoke/replay/openmd-smoke.mp4)，逐次展示原速与慢动作。

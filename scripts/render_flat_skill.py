@@ -14,8 +14,8 @@ from mjlab.tasks.registry import load_env_cfg
 from train_flat_skills import MILESTONES, OUT, TASKS
 
 
-def record(skill, updates):
-    folder = OUT / skill
+def record(skill, updates, folder=None, annotate=False):
+    folder = folder or OUT / skill
     session = onnxruntime.InferenceSession(str(folder / f"update_{updates}.onnx"),
                                            providers=["CPUExecutionProvider"])
     cfg = load_env_cfg(TASKS[skill], play=True)
@@ -45,7 +45,16 @@ def record(skill, updates):
                     mujoco.mj_forward(model, data)
                     camera.lookat[:] = [*data.qpos[:2], .10]
                     renderer.update_scene(data, camera=camera)
-                    writer.send(renderer.render())
+                    pixels = renderer.render()
+                    if annotate:
+                        from PIL import Image, ImageDraw
+                        image = Image.fromarray(pixels)
+                        draw = ImageDraw.Draw(image)
+                        command = "SIT" if obs["actor"][0, 48].item() > .5 else "STAND"
+                        draw.rectangle((0, 0, 350, 24), fill="black")
+                        draw.text((8, 5), f"{step * env.step_dt:.2f}s   {command}   base height {data.qpos[2]*100:.1f} cm", fill="white")
+                        pixels = np.asarray(image)
+                    writer.send(pixels)
                 action, = session.run(None, {session.get_inputs()[0].name: obs["actor"].cpu().numpy()})
                 if not np.isfinite(action).all():
                     raise ValueError("Nonfinite policy output")
