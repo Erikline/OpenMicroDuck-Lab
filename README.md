@@ -62,15 +62,15 @@ sudo /usr/bin/python3 ~/scan_hd1910.py
 | 倒地起身 | [![standup-100 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.gif)](runs/2026-11-30-flat-skills/standup-100.mp4) | [![standup-1000 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.gif)](runs/2026-11-30-flat-skills/standup-1000.mp4) | [![standup-10000 · 回放 · 6 秒](runs/2026-11-30-flat-skills/standup-10000.gif)](runs/2026-11-30-flat-skills/standup-10000.mp4) | 该版本未发布独立起身权重 |
 | 坐下与站起 | [![sitstand-100 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-100.gif)](runs/2026-11-30-flat-skills/sitstand-100.mp4) | [![sitstand-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-1000.gif)](runs/2026-11-30-flat-skills/sitstand-1000.mp4) | [![sitstand-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-10000.gif)](runs/2026-11-30-flat-skills/sitstand-10000.mp4) | [![官方坐下与站起回放](runs/official-b68c608/sitstand.gif)](runs/official-b68c608/sitstand.mp4) |
 | 平地行走 | [![walk-100 · 回放 · 1.8 秒](runs/2026-11-30-flat-skills/walk-100.gif)](runs/2026-11-30-flat-skills/walk-100.mp4) | [![walk-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-1000.gif)](runs/2026-11-30-flat-skills/walk-1000.mp4) | [![walk-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-10000.gif)](runs/2026-11-30-flat-skills/walk-10000.mp4) | [![官方平地行走回放](runs/official-b68c608/walk.gif)](runs/official-b68c608/walk.mp4) |
-| 地面拾取 | [![groundpick-100 · 回放 · 0.24 秒](runs/2026-11-30-flat-skills/groundpick-100.gif)](runs/2026-11-30-flat-skills/groundpick-100.mp4) | [![groundpick-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-1000.gif)](runs/2026-11-30-flat-skills/groundpick-1000.mp4) | 待归档 | [![官方地面拾取回放](runs/official-b68c608/groundpick.gif)](runs/official-b68c608/groundpick.mp4) |
-| 右脚踢球 | 待归档 | 待归档 | 待归档 | [![官方右脚踢球回放](runs/official-b68c608/rightkick.gif)](runs/official-b68c608/rightkick.mp4) |
+| 地面拾取 | [![groundpick-100 · 回放 · 0.24 秒](runs/2026-11-30-flat-skills/groundpick-100.gif)](runs/2026-11-30-flat-skills/groundpick-100.mp4) | [![groundpick-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-1000.gif)](runs/2026-11-30-flat-skills/groundpick-1000.mp4) | [![地面拾取 · 10000 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-10000.gif)](runs/2026-11-30-flat-skills/groundpick-10000.mp4) | [![官方地面拾取回放](runs/official-b68c608/groundpick.gif)](runs/official-b68c608/groundpick.mp4) |
+| 右脚踢球 | [![右脚踢球 · 100 次更新 · 5 秒](runs/2026-11-30-flat-skills/rightkick-100.gif)](runs/2026-11-30-flat-skills/rightkick-100.mp4) | [![右脚踢球 · 1000 次更新 · 5 秒](runs/2026-11-30-flat-skills/rightkick-1000.gif)](runs/2026-11-30-flat-skills/rightkick-1000.mp4) | 待归档 | [![官方右脚踢球回放](runs/official-b68c608/rightkick.gif)](runs/official-b68c608/rightkick.mp4) |
 | 左脚踢球 | 待归档 | 待归档 | 待归档 | 该版本未发布左脚权重 |
-| 前滚翻 | 待归档 | 待归档 | 待归档 | [![官方前滚翻回放](runs/official-b68c608/roulade.gif)](runs/official-b68c608/roulade.mp4) |
+| 前滚翻 | [![前滚翻 · 100 次更新 · 5 秒](runs/2026-11-30-flat-skills/roulade-100.gif)](runs/2026-11-30-flat-skills/roulade-100.mp4) | [![前滚翻 · 1000 次更新 · 5 秒](runs/2026-11-30-flat-skills/roulade-1000.gif)](runs/2026-11-30-flat-skills/roulade-1000.mp4) | 待归档 | [![官方前滚翻回放](runs/official-b68c608/roulade.gif)](runs/official-b68c608/roulade.mp4) |
 | 行走与跌倒恢复 | 待归档 | 待归档 | 待归档 | [![官方行走与跌倒恢复回放](runs/official-b68c608/velstand.gif)](runs/official-b68c608/velstand.mp4) |
 
 最后一列用 JoyandAI 发布的六个 ONNX 在对应动作的同一套仿真回放配置下运行（seed 42）。点击动图可看完整录像。官方的 `OpenMD_stand.onnx` 对应「行走与跌倒恢复」；独立倒地起身和左脚踢球在这个版本中没有单独发布。权重文件已按官方清单逐个核对 SHA-256。[官方模型清单](https://github.com/JoyandAI/OpenMicroDuck/blob/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies/OpenMD_policy_settings_20261028.json)
 
-**看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。我们因此安排了一次续训，想看看练到 15000 轮时，它在同样的指令下能不能站得更直。[续训设置与命令](#sitstand-extra)
+**看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。续训到 15000 轮后，我们用相同的种子又录了一次，供两次对照。[15000 轮带高度标注的录像与续训命令](#sitstand-extra)
 
 想自己切换权重看，可以在实验室网络里打开实时仿真看板，先选策略类型，再选该动作的 ONNX 文件。[实时仿真看板](http://127.0.0.1:18760/) · [使用说明](#skills-4)
 
@@ -389,6 +389,10 @@ find runs/flat_1024_s42_10000 -name 'update_*.onnx' | sort
 ### 把坐站续训到 15000 轮
 
 这次续训以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
+
+这段 15000 轮的回放从 6.8 厘米开始。站立指令（STAND）下，第 2 秒和第 4 秒的机身高度都为 9.3 厘米，仍低于 11.5 厘米的参考高度。坐下指令（SIT）下，第 7.92 秒降到了 6.5 厘米。点击动图可在原始录像左上角核对指令、时间和高度。
+
+[![坐下与站起 · 15000 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-15000.gif)](runs/2026-11-30-flat-skills/sitstand-15000.mp4)
 
 ```bash
 cd "$OPENMD_ROOT"
