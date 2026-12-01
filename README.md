@@ -4,14 +4,14 @@
 
 ## 仿真录像
 
-本页收录项目中已归档的仿真录像。新录像与对应权重的训练轮次一同登记在这里。表中的「待归档」表示该位置还没有可播放的仓库文件。
+每一行是同一个动作，从左到右依次展示训练 100、1000、10000 次后的真实 MuJoCo 回放。动图循环播放，点击可打开原始 MP4。「待归档」表示该阶段的录像尚未发布。
 
 | 平地动作 | 100 次 PPO 更新 | 1000 次 PPO 更新 | 10000 次 PPO 更新 |
 |---|---|---|---|
-| 倒地起身 | [面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.mp4) | [面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.mp4) | [回放 · 6 秒](runs/2026-11-30-flat-skills/standup-10000.mp4) |
-| 坐下与站起 | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-100.mp4) | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-1000.mp4) | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-10000.mp4) |
-| 平地行走 | [回放 · 1.8 秒](runs/2026-11-30-flat-skills/walk-100.mp4) | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-1000.mp4) | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-10000.mp4) |
-| 地面拾取 | [回放 · 0.24 秒](runs/2026-11-30-flat-skills/groundpick-100.mp4) | [回放 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-1000.mp4) | 待归档 |
+| 倒地起身 | [![standup-100 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-100.gif)](runs/2026-11-30-flat-skills/standup-100.mp4) | [![standup-1000 · 面朝下起身 · 6 秒](runs/2026-11-30-flat-skills/standup-1000.gif)](runs/2026-11-30-flat-skills/standup-1000.mp4) | [![standup-10000 · 回放 · 6 秒](runs/2026-11-30-flat-skills/standup-10000.gif)](runs/2026-11-30-flat-skills/standup-10000.mp4) |
+| 坐下与站起 | [![sitstand-100 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-100.gif)](runs/2026-11-30-flat-skills/sitstand-100.mp4) | [![sitstand-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-1000.gif)](runs/2026-11-30-flat-skills/sitstand-1000.mp4) | [![sitstand-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/sitstand-10000.gif)](runs/2026-11-30-flat-skills/sitstand-10000.mp4) |
+| 平地行走 | [![walk-100 · 回放 · 1.8 秒](runs/2026-11-30-flat-skills/walk-100.gif)](runs/2026-11-30-flat-skills/walk-100.mp4) | [![walk-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-1000.gif)](runs/2026-11-30-flat-skills/walk-1000.mp4) | [![walk-10000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/walk-10000.gif)](runs/2026-11-30-flat-skills/walk-10000.mp4) |
+| 地面拾取 | [![groundpick-100 · 回放 · 0.24 秒](runs/2026-11-30-flat-skills/groundpick-100.gif)](runs/2026-11-30-flat-skills/groundpick-100.mp4) | [![groundpick-1000 · 回放 · 8.04 秒](runs/2026-11-30-flat-skills/groundpick-1000.gif)](runs/2026-11-30-flat-skills/groundpick-1000.mp4) | 待归档 |
 | 右脚踢球 | 待归档 | 待归档 | 待归档 |
 | 左脚踢球 | 待归档 | 待归档 | 待归档 |
 | 前滚翻 | 待归档 | 待归档 | 待归档 |
