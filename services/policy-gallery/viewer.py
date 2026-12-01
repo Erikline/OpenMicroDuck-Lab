@@ -24,16 +24,6 @@ def available():
     paths = sorted(catalog.glob("*/policy.json"), reverse=True)
     return {json.loads(p.read_text())["label"]: p.parent for p in paths}
 
-entries = available()
-if not entries:
-    raise RuntimeError("Waiting for the first complete policy replay")
-weights = server.gui.add_dropdown("训练权重", options=tuple(entries))
-trial = server.gui.add_dropdown("试验", options=("1", "2", "3"))
-follow = server.gui.add_checkbox("跟随小鸭子", initial_value=True)
-playing = server.gui.add_checkbox("循环播放", initial_value=True)
-speed = server.gui.add_dropdown("播放速度", options=("0.25", "0.5", "1"), initial_value="0.5")
-frame = server.gui.add_slider("控制步", min=0, max=200, step=1, initial_value=0)
-status = server.gui.add_markdown("")
 skill_names = dict(standup="倒地起身", sitstand="坐站", walk="行走", groundpick="地面拾取",
                    rightkick="右脚踢球", leftkick="左脚踢球", roulade="前滚翻", velstand="行走与恢复")
 video_root = base.parent / "runs/flat_1024_s42_10000"
@@ -51,36 +41,68 @@ def recorded_weights():
     return {label: {path.with_suffix(".onnx").name: path for _, path in sorted(files.items())}
             for label, files in groups.items()}
 
-with server.gui.add_folder("八个动作 · 分阶段仿真录像"):
-    policy_type = server.gui.add_dropdown("策略类型", options=tuple(skill_names.values()))
-    videos = server.gui.add_dropdown("权重文件", options=(pending,))
-    screen = server.gui.add_html("")
-video_paths = {}
+
+official_names = {"sitstand": "sitstand", "walk": "walk", "groundpick": "ground_pick",
+                  "rightkick": "kick_right", "roulade": "roulade", "velstand": "stand"}
+
+
+def replay_choices():
+    groups = recorded_weights()
+    for skill, name in official_names.items():
+        path = base.parent / "runs/official-b68c608" / skill / "update_official.mp4"
+        if path.is_file() and path.with_suffix(".onnx").is_file():
+            groups[skill_names[skill]][f"OpenMD_{name}.onnx · 官方录像"] = path
+    for label, folder in available().items():
+        groups["行走"][f"{label} · 三维回放"] = folder
+    return groups
+
+
+groups = replay_choices()
+policy_type = server.gui.add_dropdown("策略类型", options=tuple(groups), initial_value="行走")
+walk_options = tuple(groups["行走"]) or (pending,)
+default_walk = next((name for name in walk_options if name.endswith("三维回放")), walk_options[0])
+weights = server.gui.add_dropdown("权重文件", options=walk_options, initial_value=default_walk)
+screen = server.gui.add_html("")
+trial = server.gui.add_dropdown("试验", options=("1", "2", "3"))
+follow = server.gui.add_checkbox("跟随小鸭子", initial_value=True)
+playing = server.gui.add_checkbox("循环播放", initial_value=True)
+speed = server.gui.add_dropdown("播放速度", options=("0.25", "0.5", "1"), initial_value="0.5")
+frame = server.gui.add_slider("控制步", min=0, max=200, step=1, initial_value=0)
+status = server.gui.add_markdown("")
+
 last_video = None
 last = None
 refresh = 0
 while True:
     if time.monotonic() >= refresh:
-        video_paths = recorded_weights()
-        entries = available()
-        if tuple(entries) != weights.options:
-            weights.options = tuple(entries)
+        groups = replay_choices()
         refresh = time.monotonic() + 5
-    choices = video_paths.get(policy_type.value, {})
+    choices = groups[policy_type.value]
     options = tuple(choices) or (pending,)
-    if videos.options != options:
-        videos.options = options
-    path = choices.get(videos.value)
-    if path != last_video:
-        if path:
-            encoded = base64.b64encode(path.read_bytes()).decode("ascii")
-            screen.content = f'<video controls loop playsinline style="width:100%" src="data:video/mp4;base64,{encoded}"></video>'
-        else:
-            screen.content = ""
+    if weights.options != options:
+        weights.options = options
+    path = choices.get(weights.value)
+    interactive = path is not None and path.is_dir()
+    for control in (trial, follow, playing, speed, frame, status):
+        if control.visible != interactive:
+            control.visible = interactive
+    if not interactive:
+        if path != last_video:
+            if path:
+                encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+                screen.content = f'<video controls autoplay muted loop playsinline style="width:100%" src="data:video/mp4;base64,{encoded}"></video>'
+            else:
+                screen.content = ""
         last_video = path
+        last = None
+        time.sleep(.1)
+        continue
+    if last_video is not None:
+        screen.content = ""
+        last_video = None
     key = (weights.value, int(trial.value))
     if key != last:
-        folder = entries[key[0]]
+        folder = path
         q = np.load(folder / f"episode-{key[1]}.npy")
         row = json.loads((folder / "results.json").read_text())[key[1]-1]
         frame.value = 0
