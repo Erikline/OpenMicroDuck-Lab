@@ -37,9 +37,23 @@ status = server.gui.add_markdown("")
 skill_names = dict(standup="倒地起身", sitstand="坐站", walk="行走", groundpick="地面拾取",
                    rightkick="右脚踢球", leftkick="左脚踢球", roulade="前滚翻", velstand="行走与恢复")
 video_root = base.parent / "runs/flat_1024_s42_10000"
-pending = "等待第一个回放"
+pending = "等待该策略的回放"
+
+def recorded_weights():
+    groups = {label: {} for label in skill_names.values()}
+    folders = {**skill_names, "sitstand_15000": skill_names["sitstand"]}
+    for folder, label in folders.items():
+        for video in (video_root / folder).glob("update_*.mp4"):
+            count = video.stem.removeprefix("update_")
+            policy = video.with_suffix(".onnx")
+            if count.isdecimal() and policy.is_file():
+                groups[label][int(count)] = video
+    return {label: {path.with_suffix(".onnx").name: path for _, path in sorted(files.items())}
+            for label, files in groups.items()}
+
 with server.gui.add_folder("八个动作 · 分阶段仿真录像"):
-    videos = server.gui.add_dropdown("动作和更新次数", options=(pending,))
+    policy_type = server.gui.add_dropdown("策略类型", options=tuple(skill_names.values()))
+    videos = server.gui.add_dropdown("权重文件", options=(pending,))
     screen = server.gui.add_html("")
 video_paths = {}
 last_video = None
@@ -47,22 +61,23 @@ last = None
 refresh = 0
 while True:
     if time.monotonic() >= refresh:
-        video_paths = {f"{label} · {n} 次更新": path
-                       for skill, label in skill_names.items() for n in (100, 1000, 10000)
-                       if (path := video_root / skill / f"update_{n}.mp4").is_file()}
-        options = tuple(video_paths) or (pending,)
-        if videos.options != options:
-            videos.options = options
+        video_paths = recorded_weights()
         entries = available()
         if tuple(entries) != weights.options:
             weights.options = tuple(entries)
         refresh = time.monotonic() + 5
-    if videos.value != last_video:
-        path = video_paths.get(videos.value)
+    choices = video_paths.get(policy_type.value, {})
+    options = tuple(choices) or (pending,)
+    if videos.options != options:
+        videos.options = options
+    path = choices.get(videos.value)
+    if path != last_video:
         if path:
             encoded = base64.b64encode(path.read_bytes()).decode("ascii")
             screen.content = f'<video controls loop playsinline style="width:100%" src="data:video/mp4;base64,{encoded}"></video>'
-        last_video = videos.value
+        else:
+            screen.content = ""
+        last_video = path
     key = (weights.value, int(trial.value))
     if key != last:
         folder = entries[key[0]]
