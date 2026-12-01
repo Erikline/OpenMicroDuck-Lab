@@ -1,10 +1,19 @@
+<a id="home-3"></a>
 <a id="home"></a>
 
-# OpenMicroDuck 学习指南 · 让一只虚拟小鸭子学走路
+# OpenMicroDuck 实验笔记：小鸭子是怎么学会走路的？
+
+给小鸭子同一条指令：每秒向前走 20 厘米。看下面三只鸭子的脚。左边的刚练了 5 轮，迈出一步就向前摔；中间的练了 300 轮，能连续迈步；右边用的是 JoyandAI 发布的行走策略。再看它们最后朝向哪里，就会发现，能站稳和能走直是两件需要分别练好的事。
+
+[![同一出发姿态下，左边 5 轮小鸭子触发跌倒后停帧，中间 300 轮和右边官方策略继续迈步](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
+
+我们在 MuJoCo 里复现 OpenMicroDuck，用实验室的 A100 训练，再把保存的权重放回模拟器，让每一步都由策略自己决定。上图是早期行走实验的前 4 秒，点击可看完整对照。机器人目前外壳损坏，下面的动作和测量结果都来自仿真。[机器人设计与官方权重](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc) · [训练工程与固定版本](https://github.com/JoyandAI/microduck_rl/tree/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77)
+
+[看八个动作](#仿真录像) · [理解 PPO](#lessons) · [看小鸭子为什么走偏](#evaluation) · [自己跑一次训练](#environment) · [查硬件记录](#hardware)
 
 ## 仿真录像
 
-每一行是同一个动作，从左到右依次展示训练 100、1000、10000 次后的真实 MuJoCo 回放。动图循环播放，点击可打开原始 MP4。「待归档」表示该阶段的录像尚未发布。
+后来我们把实验扩展到八个动作，每个动作单独练。沿同一行从左往右看，可以比较同一套策略更新 100、1000、10000 次时的表现。每格都是一次实际回放，点击动图可看原始 MP4。「待归档」的位置会随录像发布补上。
 
 | 平地动作 | 100 次 PPO 更新 | 1000 次 PPO 更新 | 10000 次 PPO 更新 |
 |---|---|---|---|
@@ -17,239 +26,18 @@
 | 前滚翻 | 待归档 | 待归档 | 待归档 |
 | 行走与跌倒恢复 | 待归档 | 待归档 | 待归档 |
 
-**坐站追加实验（累计 15000 次更新）**。以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
+**看坐站时，可以留意它到底站了多高。** 在第 10000 轮权重的一次回放中，收到站立指令后，机身从约 6.8 厘米升到 9.5 厘米，低于 11.5 厘米的参考高度；随后收到坐下指令，降到约 6.3 厘米，接近 6.0 厘米的坐姿目标。我们因此把坐站续训到累计 15000 轮作为追加实验，比较相同指令下的站姿。[续训设置与命令](#sitstand-extra)
 
-```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
-systemd-run --user --unit=openmd-sitstand-15000 \
-  --setenv=CUDA_VISIBLE_DEVICES=1 --setenv=OMP_NUM_THREADS=4 \
-  --setenv=PYTHONUNBUFFERED=1 --setenv=MUJOCO_GL=egl --setenv=WANDB_MODE=offline \
-  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/resume_sitstand.py"
-journalctl --user -u openmd-sitstand-15000 -f
-```
+想自己切换权重看，可以在实验室网络里打开回放页，先选策略类型，再选该动作的 ONNX 文件。[仿真回放页](http://127.0.0.1:18760/) · [使用说明](#skills-4)
 
-**GPU 1 同卡并行**。坐站续训期间，前滚翻作为独立进程使用同一张卡，分别保存模型和日志。前滚翻仍使用 1024 个环境、seed 42，展示 100、1000、10000 次更新。该次运行的启动命令如下。
-
-```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
-mkdir -p runs/flat_1024_s42_10000/roulade
-systemd-run --user --unit=openmd-roulade-gpu1 \
-  --property=StandardOutput=append:"$PWD/runs/flat_1024_s42_10000/roulade/train.log" \
-  --property=StandardError=inherit --setenv=CUDA_VISIBLE_DEVICES=1 \
-  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/train_flat_skills.py" roulade
-```
-
-较早的行走实验有两段完整录像：
-
-- [5 轮策略的三次跌倒回放](runs/2026-11-28-a100-smoke/replay/openmd-smoke.mp4)，逐次展示原速与慢动作。
-- [5 轮、300 轮和官方权重的并排行走对照](runs/2026-11-28-a100-300/compare.mp4)，也可先看[前 4 秒动图](runs/2026-11-28-a100-300/compare-preview.gif)。
-
-## 学习导航
-
-| 想做什么 | 本页说明 | 对应代码 |
-|---|---|---|
-| 跑八个动作、选择展示轮次 | [训练命令与权重编号](#skills) | [训练调度](scripts/train_flat_skills.py) |
-| 用自己的权重看小鸭子动起来 | [分阶段回放](#skills-4) · [网页使用与维护](#gallery) | [MuJoCo 录像](scripts/render_flat_skill.py) · [录像队列](scripts/render_flat_queue.sh) · [网页播放器](services/policy-gallery/viewer.py) |
-| 从头学 PPO、搭环境并跑第一次训练 | [入门四课](#lessons) · [环境配置](#environment) · [5 轮实测记录](#smoke) | [5 轮启动脚本](runs/2026-11-28-a100-smoke/train.sh) · [权重校验](runs/2026-11-28-a100-smoke/validate.py) |
-| 理解走偏、奖励和 loss | [奖励权重与算例](#rewards) · [300 轮评估](#walk300) | [训练参数](runs/2026-11-28-a100-300/params/env.yaml) · [轨迹绘图](runs/2026-11-28-a100-300/plot_paths.py) · [loss 绘图](runs/2026-11-28-a100-300/plot_training.py) |
-| 查最初的硬件验证 | [Radxa 系统](#archive-01) · [总线供电](#archive-02) · [ID 扫描记录](#archive-03) | [当时使用的只读扫描脚本](scripts/scan_hd1910.py) |
-
-
-**实验环境** · Linux x86_64，单张 NVIDIA A100 40 GB，Python 3.12.3，PyTorch 2.9.1+cu128，MuJoCo 3.10.0。小鸭子在带关节齿隙的平地模型上以 50 Hz 学习行走。[环境配置、安装命令与 GPU 验证](#environment)
-
-**服务器工作目录**：登录 A100 后执行 `cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl`。早期 5 轮和 300 轮行走实验直接调用该目录下的 `.venv/bin/train`，结果保存在 `logs/rsl_rl/openmd_velocity/`。[可复制的训练命令](#lessons-3)
-
-给同一只虚拟小鸭子换三个“大脑”，从相同姿势出发，都让它以 **0.20 米/秒**往前走。左边的鸭子练过 5 轮，很快向前栽倒；中间的练过 300 轮，已经能迈步；右边用的是 JoyandAI 发布的行走策略。**先看脚，再看它最终朝哪个方向走。** [观看三种权重的并排视频](runs/2026-11-28-a100-300/compare.mp4)
-
-[![同一出发姿态下，左边 5 轮小鸭子触发跌倒后停帧，中间 300 轮和右边官方策略继续迈步](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
-
-上图截取自实际 MuJoCo 闭环回放，按原速循环前 4 秒。每只小鸭子每隔 0.02 秒用自己的 ONNX 权重决定下一步动作。完整 MP4 含半速回放，也可单独看[5 轮权重的三次跌倒录像](runs/2026-11-28-a100-smoke/replay/openmd-smoke.mp4)。
-
-<a id="home-1"></a>
-
-## 从上方看，小鸭子偏到哪里了？
-
-![三次 4 秒闭环回放的机身俯视轨迹；蓝线为 300 轮，绿线为官方，橙线为 5 轮](runs/2026-11-28-a100-300/walking-paths.png)
-
-横轴向右是出发时的正前方，虚线是直行参考线；曲线向下表示偏到小鸭子的右侧。看第三次回放的蓝线：300 轮策略在第 1、2、4 秒分别右偏约 **5、12、25 厘米**，全程保持站立。小箭头给出每整秒的机身朝向，帮助区分“身体朝哪边”和“机身实际移向哪边”。[查看 32 个环境的终点分布与轨迹读法](#walk300-4)
-
-**走偏了怎么扣分？** 这次配方按机身的瞬时平移、转动速度给跟踪分。起始直线的横向距离用于评估，未单独加入训练奖励。[小鸭子的评分表：实际权重与单步算例](#rewards)
-
-<a id="home-2"></a>
-
-## 300 轮 PPO 学到了什么？
-
-![300 轮 TensorBoard 实测曲线，依次为策略损失、价值损失、平均回报和平均回合长度](runs/2026-11-28-a100-300/training-curves.png)
-
-浅线是每轮记录，深线是最近 20 轮的平均值。右上图的价值损失上升，同时下排的平均回报和回合长度也在增长。最直接的检验是把权重放回仿真：在相同的 0.20 米/秒直行指令下，300 轮权重的 **32/32** 个环境都撑满 10 秒，但沿起始方向的速度中位数只有 **0.034 米/秒**；官方权重同样 **32/32** 撑满，速度为 **0.115 米/秒**。这只鸭子学会了保持平衡，直行能力还有差距。[怎样结合 loss 和步态判断训练稳定性](#walk300-1)
-
-<a id="home-3"></a>
-
-## 从哪里开始学
-
-这是基于 JoyandAI OpenMicroDuck 的中文实验学习指南。只用 GitHub 就能学完下面四课、下载视频和检查实验数据。亲自训练时才需要 NVIDIA GPU 服务器。
-
-| 学习顺序 | 动手做什么 | 学完能回答什么 |
-|---|---|---|
-| 1 · [看小鸭子摔倒](#lessons-1) | 看第一个试验的原速和慢动作，再找到终止时间 | 录像为什么停在这一帧？ |
-| 2 · [理解 PPO](#lessons-2) | 跟着一次采样、评分、更新，算出这批经验有多少步 | 人写了哪些规则，小鸭子自己学了什么？ |
-| 3 · [复现一次训练](#lessons-3) | 对照 5 轮冒烟测试和 300 轮实验，找到命令、日志、PT 和 ONNX | 如何确认程序跑完、权重可用？ |
-| 4 · [判断走得好不好](#lessons-4) | 在相同条件下比较自训练和官方权重 | 一只鸭子走满 10 秒，为什么仍可能走不直？ |
-
-想看走路以外的动作，可直接翻到[七类动作与官方权重](#lessons-5)。在实验室网络内，可通过[交互式回放服务说明](#gallery)切换权重、旋转视角、暂停和逐帧观察。校外查看上面的 MP4 即可。
-
-<a id="home-4"></a>
-
-## 仓库里有什么
-
-| 想找的材料 | 入口 |
-|---|---|
-| 实际运行的命令、包版本和数值检查 | [A100 上的 5 轮实验](#smoke) |
-| 32 个环境的对照结果、训练配置与模型 | [300 轮训练与官方行走权重对照](#walk300) |
-| 如何从 ONNX 得到一段闭环仿真录像 | [回放脚本与录制记录](#replay) |
-| 项目最初如何从开机走到硬件通信成功 | [Debian 与 SSH](#archive-01) → [HAT 与供电](#archive-02) → [舵机响应记录](#archive-03) → [运行时诊断](#archive-04) |
-| 实验准备与排障 | [GPU 资源预检实例](#preflight) · [实验准备手册](#archive-05) · [排障记录](#archive-06) |
-
-**硬件进度。** Radxa 已启动 Debian；接入匹配的 7.4 V 电池后，相同的只读 PING 扫描得到 15 个预期舵机 ID 和桥接模块地址 200 的响应。IMU 数据质量、关节控制和真实运动仍待验证，板端运行时服务也尚待修复。外壳损坏期间，本指南的训练、评估和回放全部在仿真中进行。
-
-机器人设计与预训练权重来自 [JoyandAI/OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc)。训练使用 [JoyandAI/microduck_rl 的固定提交](https://github.com/JoyandAI/microduck_rl/tree/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77)。本仓库记录本实验室的复现过程、测量结果和回放工具。
-
-<a id="skills"></a>
-
-## 在 MuJoCo 中比较同一个动作训练到第 100、1000、10000 次的表现
-
-本批次使用 JoyandAI 的 `openmd-training` 分支，提交为 `c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77`。每个动作单独训练一套策略。服务器逐个运行起身、坐站、带传动间隙的行走、地面拾取、右脚踢球、左脚踢球、前滚翻，以及带传动间隙的行走与起身联合任务。联合任务的模仿学习采用同批起身、行走任务的最终 checkpoint 作为两位教师。
-
-<a id="skills-1"></a>
-
-### 启动一次完整队列
-
-服务器上的训练环境见 [环境配置](#environment)。仓库的 `scripts/train_flat_skills.py` 应位于下列项目根目录的 scripts 子目录。先检查 GPU 和磁盘，确认 GPU 0 可用；已经启动队列时使用下一节的查看命令。
-
-```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
-nvidia-smi
-df -h .
-systemd-run --user --unit=openmd-flat-skills-10000-s42 \
-  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/train_flat_skills.py" all
-```
-
-每个子进程调用上游的 `run_train`，使用对应任务的默认奖励、仿真和学习配置，覆盖为 1024 个并行环境、seed 42、10000 次更新、仅在三个展示节点保存以及 TensorBoard 日志。新目录保存一条连续训练的各个阶段。这里选择固定训练预算，便于比较，收敛情况需要用单独评估判断。
-
-<a id="skills-2"></a>
-
-### 查看实际进度和产物
-
-```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
-journalctl --user -u openmd-flat-skills-10000-s42 -n 20 --no-pager
-tail -n 60 runs/flat_1024_s42_10000/standup/train.log
-find runs/flat_1024_s42_10000 -name 'update_*.onnx' | sort
-```
-
-将 `standup` 换成 `sitstand`、`walk`、`groundpick`、`rightkick`、`leftkick`、`roulade` 或 `velstand` 即可查看对应日志。每个动作的子目录保存完整训练输出、TensorBoard 事件、参数和模型。RSL-RL 从零编号；更新 100 次得到 `model_99.pt`，更新 1000 次得到 `model_999.pt`，更新 10000 次得到 `model_9999.pt`。对应 ONNX 按实际更新次数命名为 `update_100.onnx`、`update_1000.onnx` 和 `update_10000.onnx`。队列检查三组文件并在正常退出后写入 `complete`。服务日志记录每项退出码。
-
-<a id="skills-3"></a>
-
-### 怎么看动作有没有学会
-
-用相同的初始姿势和指令比较三个阶段，再换一组随机初始条件复测。起身看不同倒地朝向的起身成功率和起身后保持站立的时间；坐站看两种指令的成功率；行走看速度误差、横向偏移和摔倒率；联合任务同时看行走和跌倒恢复。踢球看命中率与球沿目标方向的位移；拾取看拾取成功率；前滚翻看是否完成整圈且恢复平衡。TensorBoard 的平均回报和 loss 用来解释学习过程，动作质量要从对应任务的回放和数值评估确认。
-
-<a id="skills-4"></a>
-
-### 在网页里看同一动作的三个阶段
-
-在已连接实验室服务器转发的 Mac 上打开 [仿真回放页](http://127.0.0.1:18760/)，展开“八个动作 · 分阶段仿真录像”，先选“策略类型”，再选该动作的“权重文件”（例如 `update_1000.onnx`）。播放器显示该权重生成的录像。每段录像用对应任务的 MuJoCo 模型、该阶段的 ONNX 和 seed 42 重新运行一次，最多 8 秒，回合提前结束就停止录制。起身使用面朝下的初始条件。一个固定起点的录像可以说明这一次尝试发生了什么，估算成功率还需要更多初始条件。
-
-后台的录像队列会在权重落盘后生成 MP4，网页只列出完整录像。复现时在项目根目录启动一次录像队列：
-
-```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab
-systemd-run --user --unit=openmd-flat-replay-10000 \
-  /bin/bash "$PWD/scripts/render_flat_queue.sh"
-```
-
-已完成的首段实测录像为[倒地起身，第 100 次更新](runs/2026-11-30-flat-skills/standup-100.mp4)。此次面朝下回放共 6 秒。
-
-<a id="lessons"></a>
-
-## OpenMicroDuck 离线强化学习入门
-
-这四课沿用同一个问题：给小鸭子一个前进指令，它能否保持平衡，并走向指定方向？前三个观察练习都能用仓库里已经保存的材料完成。
-
-<a id="lessons-1"></a>
-
-### 第一课：看一次跌倒
-
-打开 [5 轮权重的三次回放](runs/2026-11-28-a100-smoke/replay/openmd-smoke.mp4)。每次先播原速，再播四分之一速。看第一次的最后半秒：头和躯干向前倾，脚下的支撑没有及时跟上。时间停在 1.06 秒时，仿真已经触发 `fell_over`。该任务以机身倾角超过 70° 作为跌倒判据，视频保留终止姿态。
-
-**自己查一次。** 打开[三次试验的原始记录](runs/2026-11-28-a100-smoke/replay/results.json)，找第一条的 `seconds`、`forward_m` 和 `end`。机身沿初始朝向移动约 14 厘米，其中包含向前倾倒的位移。为什么只记录“往前移动了多远”容易高估这套策略？带着这个问题看第四课。
-
-<a id="lessons-2"></a>
-
-### 第二课：跟着一轮 PPO 训练走
-
-假设指令是“向前走”。人定义小鸭子的身体、它能感觉到什么、怎样计分；具体怎样配合左右腿，由策略在仿真中试出来。
-
-1. **看。** 每隔 0.02 秒仿真时间，策略网络（actor）读取 61 个数，包括姿态相关信息、关节状态、上一步动作和当前指令。
-2. **动。** 策略给出 14 个关节动作。MuJoCo Warp 根据质量、接触、摩擦和 HD-1910 的执行器模型推进虚拟身体，得到下一步状态。
-3. **评分。** 任务会检查速度跟踪、身体是否直立、动作变化是否过猛等。另一个网络（critic）估计从当前姿势出发通常能积累多少回报。例如，一步迈得很远，紧接着却摔倒，后面几步的结果也会影响对此动作的评价。
-4. **学。** PPO 根据动作表现比预期好多少来更新策略，使表现较好的动作在类似状态下更可能出现。它用裁剪目标约束更新幅度。多个虚拟环境共享同一个策略，采完一批再一起更新。
-
-**小鸭子走偏了会扣几分？** 侧向速度、正在转弯和已经偏离起始直线，在本次训练里有不同的评分结果。用直行指令算一小步，就能理解为什么会站稳却走偏。[实际奖励表、14 项权重与算例](#rewards)
-
-**算一算。** 第一次实验有 64 个环境，每个环境每轮走 24 步，每轮共 1,536 步；5 轮共 7,680 步。扩大到 1,024 个环境后，300 轮共 7,372,800 步。在[配置](runs/2026-11-28-a100-300/params/agent.yaml)中找到 `num_steps_per_env`，再到[日志](runs/2026-11-28-a100-300/train.log)末尾核对 `Total steps`。
-
-**代码从哪里来？** JoyandAI 的训练工程选择小鸭子模型、任务和奖励，MJLab 组织仿真，RSL-RL 执行 PPO 更新。实验室编写启动、归档和回放工具。想读论文可以先看第 3 节的图 1 理解裁剪，再用第 5 节 Algorithm 1 对照上面四步。[上游训练配置](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/src/mjlab_microduck/tasks/openmd_env_cfg.py) · [PPO 原论文](https://arxiv.org/pdf/1707.06347)
-
-<a id="lessons-3"></a>
-
-### 第三课：复现训练并验收权重
-
-实验室 A100 服务器已配好训练环境。登录后可直接执行下方代码块；若是首次搭建，先按[环境配置与安装指南](#environment)安装并验证依赖。
-
-下面是 5 轮实验的核心训练调用；完整脚本还记录 GPU 占用、起止时间和退出码。[实际启动脚本](runs/2026-11-28-a100-smoke/train.sh)
-
-```bash
-cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
-CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
-  .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
-  --env.scene.num-envs 64 --agent.max-iterations 5 \
-  --agent.seed 42 --agent.logger tensorboard --agent.run-name smoke_a100_64x5_s42
-```
-
-上例使用本次实验分配到的 GPU 0。复现时将编号换成获分配的卡。任务名中的 `Flat` 表示平地，`Backlash` 表示模拟传动齿隙，`OpenMD` 选择这只 HD-1910 小鸭子。
-
-| 验收问题 | 实际可以检查什么 |
-|---|---|
-| 五轮是否跑完？ | 看日志中的迭代 0 至 4、累计步数 7,680，以及[退出码](runs/2026-11-28-a100-smoke/exit.txt)。 |
-| 更新过程有没有数值异常？ | [全量标量](runs/2026-11-28-a100-smoke/scalars.json)中五轮的 `Episode_Termination/nan_state` 均为 0；[校验记录](runs/2026-11-28-a100-smoke/validation.txt)还检查了 checkpoint 张量。 |
-| 哪个文件用来继续训练？ | [model_4.pt](runs/2026-11-28-a100-smoke/model_4.pt) 保存 actor、critic 和优化器等状态。编号从 0 开始，所以 4 对应第 5 轮。 |
-| 哪个文件给模拟器选择动作？ | [policy.onnx](runs/2026-11-28-a100-smoke/policy.onnx) 用于推理，带观测归一化；[接口检查](runs/2026-11-28-a100-smoke/onnx-check.txt)验证了单个环境的输入形状为 1 × 61、输出为 1 × 14。 |
-
-完成以上验收后，下一步是让策略在仿真里实际控制小鸭子。每一步都把动作执行后的**新状态**送回同一策略，这叫闭环回放。[闭环回放实现](runs/2026-11-28-a100-smoke/replay/simulate.py) · [扩大至 300 轮的实际命令](runs/2026-11-28-a100-300/train.sh)
-
-<a id="lessons-4"></a>
-
-### 第四课：用同一把尺比较步态
-
-打开[并排录像](runs/2026-11-28-a100-300/compare.mp4)。再看下面的另一组实验：三套权重都接收相同的 0.20 米/秒前进指令，横移和转向指令为零，32 个环境各观察最多 10 秒。前向速度沿出发时的朝向计算。
-
-| 权重 | 满 10 秒的环境 | 前向速度中位数 | 有效速度样本数 |
-|---|---:|---:|---:|
-| 自训练 5 轮 | 17/32 | 0.00063 米/秒 | 19 |
-| 自训练 300 轮 | 32/32 | 0.03380 米/秒 | 32 |
-| JoyandAI 行走 m9999 | 32/32 | 0.11514 米/秒 | 32 |
-
-**读表练习。** 300 轮与官方策略都撑满了 10 秒，为什么向前速度差这么多？查看[300 轮的逐环境结果](runs/2026-11-28-a100-300/eval-300.json)中的 `heading_change_deg`。300 轮组的末端绝对航向变化中位数约 101°，官方组约 32°。一只鸭子可以稳稳地迈步，却逐渐转向侧面。存活数、沿初始方向的位移和航向要放在一起读。
-
-5 轮组只有 19 条轨迹持续了至少 5 秒，满足上游脚本的速度统计条件；存活统计仍包含全部 32 条。视频展示一条轨迹，批量测试反映这组初始条件下的分布。以上结果只覆盖固定指令的仿真直行。[完整评估设置与数据](#walk300)
+<details>
+<summary>八个动作对应哪些上游任务和官方权重？</summary>
 
 <a id="lessons-5"></a>
 
 ### 还能学哪些动作
 
-固定版本的上游代码为 OpenMD 注册了 **7 类动作、14 个基础任务**。地形、是否模拟齿隙和左右脚会产生不同任务。我们实际训练的是表中第一类。
+固定版本的上游代码为 OpenMD 注册了 **7 类动作、14 个基础任务**。地形、是否模拟齿隙和左右脚会产生不同任务。早期实验只训练行走。后来把左右脚踢球分开训练，就有了上面八行录像。
 
 | 任务 | 小鸭子要学什么 | 官方可下载的策略 |
 |---|---|---|
@@ -265,9 +53,152 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
 
 八种平地动作的训练命令、权重编号和评估方法见[多动作训练指南](#skills)。
 
+</details>
+
+<a id="lessons-1"></a>
+<a id="lessons"></a>
+<a id="lessons-2"></a>
+
+## 小鸭子怎么从摔倒中学会迈步？
+
+第一次实验只有 5 次 PPO 更新。第一段回放里，小鸭子虽然向前移动了约 14 厘米，却在 1.06 秒时向前栽倒。这个例子也说明了为什么要仔细设计评分规则：摔出去也能产生向前的位移。[三次跌倒录像](runs/2026-11-28-a100-smoke/replay/openmd-smoke.mp4) · [原始记录](runs/2026-11-28-a100-smoke/replay/results.json)
+
+PPO（近端策略优化）让许多只虚拟小鸭子一起试动作，用它们刚刚走过的经历改进同一套策略。以行走任务为例，一轮训练分四步。
+
+1. **看。** 每隔 0.02 秒仿真时间，策略网络（actor）读取 61 个数，包括姿态相关信息、关节状态、上一步动作和当前指令。
+2. **动。** 策略给出 14 个关节动作。MuJoCo Warp 根据质量、接触、摩擦和 HD-1910 的执行器模型推进虚拟身体，得到下一步状态。
+3. **评分。** 任务会检查速度跟踪、身体是否直立、动作变化是否过猛等。另一个网络（critic）估计从当前姿势出发通常能积累多少回报。例如，一步迈得很远，紧接着却摔倒，后面几步的结果也会影响对此动作的评价。
+4. **学。** PPO 根据动作表现比预期好多少来更新策略，使表现较好的动作在类似状态下更可能出现。它用裁剪目标约束更新幅度。多个虚拟环境共享同一个策略，采完一批再一起更新。
+
+**算一算。** 第一次实验有 64 个环境，每个环境每轮走 24 步，每轮共 1,536 步；5 轮共 7,680 步。扩大到 1,024 个环境后，300 轮共 7,372,800 步。在[配置](runs/2026-11-28-a100-300/params/agent.yaml)中找到 `num_steps_per_env`，再到[日志](runs/2026-11-28-a100-300/train.log)末尾核对 `Total steps`。
+
+**代码从哪里来？** JoyandAI 的训练工程选择小鸭子模型、任务和奖励，MJLab 组织仿真，RSL-RL 执行 PPO 更新。实验室编写启动、归档和回放工具。想读论文可以先看第 3 节的图 1 理解裁剪，再用第 5 节 Algorithm 1 对照上面四步。[上游训练配置](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/src/mjlab_microduck/tasks/openmd_env_cfg.py) · [PPO 原论文](https://arxiv.org/pdf/1707.06347)
+
+<a id="rewards"></a>
+
+## 小鸭子走路，究竟怎样打分？
+
+给小鸭子下一个指令：“每秒向前走 20 厘米，别横移，也别转弯。”如果它边走边向右拐，训练程序能察觉**此刻正在转弯**；如果它已经拐偏、随后沿新方向笔直向前，速度跟踪这两项又可以拿满分。俯视图能清楚显示它离起跑线越来越远，但本次配方中，**到起始直线的距离和相对起始朝向的累计偏角都没有直接计分项**。这是读懂 300 轮实验最重要的一点。[实际奖励配置](runs/2026-11-28-a100-300/params/env.yaml#L1609) · [俯视轨迹与终点分布](#walk300-4)
+
+<a id="rewards-1"></a>
+
+### 算给你看：同样是“走偏”，少拿多少分？
+
+每隔 **0.02 秒**打一次分。程序先算各项原始值，再乘各自权重和 0.02，最后相加。正权重项目做得差会少拿奖励；负权重项目按代价大小减分。下面只算两项速度分，假设所有未提及的速度分量都准确、身体没有上下颠簸或横滚俯仰。数字是按配置代入公式的例子，实际回放还会同时产生其他分项。
+
+| 这 0.02 秒里发生了什么 | 平移跟踪得分 | 转动跟踪得分 | 与理想情况的差别 |
+|---|---:|---:|---|
+| 沿机身前方 0.20 m/s，无侧移，无转动 | 0.04000 | 0.04000 | 两项都拿满 |
+| 前进速度正确，但另有 0.10 m/s 的机身侧向速度 | 0.03619 | 0.04000 | 这一小步少拿约 0.00381 分 |
+| 平移正确，但持续以 0.10 rad/s 缓慢转弯 | 0.04000 | 0.03921 | 这一小步少拿约 0.00079 分；持续 10 秒就能转过约 57° |
+| 已经偏航 30°、位于起始直线右侧 25 厘米，此刻沿机身前方以 0.20 m/s 匀速走，转速为零 | 0.04000 | 0.04000 | 单凭已经累积的偏角和偏移，这两项都不会再少分 |
+
+计算依据：在机身坐标系中，平移跟踪原始值为 `exp(−[(vx−指令vx)² + (vy−指令vy)² + vz²] / 0.1)`；转动跟踪为 `exp(−[ωx² + ωy² + (ωz−指令ωz)²] / 0.5)`。两项权重都是 +2，所以各自每步最多贡献 0.04 分。直行评估固定转速指令为零；训练中有转向指令时，按指令转弯也能得高分。[MJLab 1.3.0 两项跟踪函数](https://github.com/mujocolab/mjlab/blob/v1.3.0/src/mjlab/tasks/velocity/mdp/rewards.py#L27-L64) · [上游奖励累加实现](https://github.com/mujocolab/mjlab/blob/v1.3.0/src/mjlab/managers/reward_manager.py)
+
+<a id="rewards-2"></a>
+
+### 这次实际生效的 14 项
+
+下面对应 A100 的 1,024 环境 × 300 轮实验。权重乘到的量各有单位和范围，比较两项的实际影响还要看原始值。最后一列直接摘自第 300 轮日志，保留日志精度。记录器在环境重置时汇总已加权、已乘时间步的分项，并按配置的最长回合时长 20 秒归一化；因此这一列和上面算的单步得分口径不同。[训练日志末轮](runs/2026-11-28-a100-300/train.log#L18536) · [项目头颈奖励源码](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/src/mjlab_microduck/tasks/mdp.py#L5808)
+
+| 配置项 | 实际权重 | 用通俗的话说 | 末轮 Episode_Reward |
+|---|---:|---|---:|
+| `track_linear_velocity` | +2.0 | 机身前后、左右速度越接近指令越好，上下颠簸也会少得分。 | 0.1693 |
+| `track_angular_velocity` | +2.0 | 转弯速度要跟上指令，同时尽量少做横滚、俯仰旋转。 | 0.0083 |
+| `upright` | +2.0 | 躯干越接近竖直越好。站直后原地换个朝向，仍可获得同样的直立分。 | 0.3075 |
+| `pose` | +1.0 | 腿部主动关节靠近参考姿势得分；站立和行走使用不同容差。 | 0.0189 |
+| `body_ang_vel` | −0.05 | 躯干绕世界水平两轴摇晃得越快，扣得越多。该项只取水平两轴。 | −0.0858 |
+| `angular_momentum` | −0.02 | 全身角动量的模长平方越大，扣得越多。 | −0.0000 |
+| `dof_pos_limits` | −1.0 | 主动关节角度越过软限位时，按越界量扣分。 | −0.0154 |
+| `action_rate_l2` | −0.1 | 相邻两次关节动作指令突变，按差值的平方和扣分。 | −0.2398 |
+| `air_time` | +3.0 | 有运动指令时，每只脚当前连续离地时间落在 0.125 至 0.30 秒的开区间内，就在该控制步计奖。 | 0.2778 |
+| `foot_clearance` | −2.0 | 活动时脚偏离目标离地高度 2 厘米会产生代价，按脚的水平速度加权。 | −0.0051 |
+| `foot_swing_height` | −0.25 | 落脚时回看本次摆动的最高点，按其相对 2 厘米目标的误差平方扣分。 | −0.0215 |
+| `foot_slip` | −0.1 | 有运动指令时，接地脚仍在水平滑动，按脚的水平速度平方扣分。 | −0.0005 |
+| `self_collisions` | −1.0 | 自碰撞传感器报告身体部件互撞时，产生碰撞代价。 | −0.0000 |
+| `head_pose_tracking` | +2.0 | 四个头颈关节分别跟踪指令角度，取四项得分的平均；带齿隙时按输出端角度计算。 | 0.3963 |
+
+日志里的 −0.0000 是四位小数显示值。动作变化惩罚有分阶段配置，首次加重是在每环境走到 12,000 步（第 500 轮）后；此次 300 轮内记录的权重始终为 −0.1。另外五个已配置项 `body_pose_tracking`、`head_pose_bias`、`head_motion`、`head_droop`、`head_forward` 在此次运行的权重均为 0。注意单独的头颈指令跟踪项仍然是 +2。
+
+<a id="rewards-3"></a>
+
+### 为什么站稳了，还会走偏？
+
+直立分看身体有没有倾倒，瞬时速度分看这一刻怎样移动，俯视图看的是几百个控制步累积的位置。缓慢、持续的小转速每步只损失少量跟踪分，却能累积成很大的偏航。即使当下转速已回到零，先前形成的航向误差仍会把后续的前进投影到起始直线的一侧。训练配置里有 `yaw_dc_abs` 和 `yaw_dc_signed`，它们位于 **metrics**，用于观察转向漂移；超过约 70° 的机身倾斜则属于 **terminations**，会结束回合，失去后续得分机会。这里的 70° 指机身倒向地面的倾角，水平转身 70° 不会因此触发跌倒。
+
+在固定直行指令下，300 轮策略 32/32 次都走满 10 秒，绝对横向位移中位数仍约 0.72 米。奖励的设计解释了“平衡好、方向差”为何可以同时发生。要量出哪一个奖励项对偏航影响最大，还需要固定训练预算和种子、仅改变该项后重新训练对照。[逐环境评估数据](runs/2026-11-28-a100-300/eval-300.json)
+
+<a id="evaluation"></a>
+<a id="lessons-4"></a>
+
+## 学会了多少？把三套权重放在同一条起跑线上
+
+录像里能看出哪一步摔倒。要看能否持续走直，我们把观察时间延长到 10 秒，在 32 个仿真环境里重复给出同一条直行指令。
+
+<a id="walk300-2"></a>
+
+### 同条件对照
+
+预训练对照来自 [JoyandAI 的 OpenMD_walk.onnx 与发布说明](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies)。按官方 JSON 验证其 SHA-256 为 24267be20b81ecfea545512d1832f4c9a49d416dc35fde2314c8505760e99402。该文件对应行走 m9999。
+
+三套权重均使用上游 scripts/eval_straightness.py，OpenMD 带回差 play 环境、指令 vx=0.2 m/s、vy=wz=0、头身指令固定为零，外加推扰移除；32 个环境、seed 42、无预热、10 秒窗口。详见 test-straight.sh 和三个 eval JSON（含逐环境结果）。该脚本以**初始朝向**衡量前进。速度样本要求至少观测 5 秒，未满足条件者仍计入存活率分母。末端航向为累计航向变化的绝对值；下表航向统计只含走满 10 秒的环境。
+
+|权重|满 10 秒|前向速度中位数 m/s|有效速度样本|满时环境末端绝对航向变化中位数|
+|---|---:|---:|---:|---:|
+|5 轮|17/32|0.00063|19|10.0°|
+|300 轮|32/32|0.03380|32|100.7°|
+|JoyandAI m9999|32/32|0.11514|32|31.8°|
+
+300 轮权重相较 5 轮提高了本次回放中的存活率，零转向指令下仍有明显偏航。官方权重在同一环境能持续前进，实测速度低于目标 0.2 m/s。有限的测试条件覆盖直行，不覆盖各种地形、转向和扰动。5 轮试验和 300 轮试验的并行环境数不同，无法逐项归因训练收益。当前训练配置中，动作变化惩罚的第一个后续阶段在每环境累计 12,000 步（500 轮）才触发；300 轮还处在其初期阶段。
+
+<a id="home-1"></a>
+<a id="walk300-4"></a>
+
+### 从俯视图读懂偏航和侧移
+
+![同起点同朝向的逐帧机身轨迹](runs/2026-11-28-a100-300/walking-paths.png)
+
+每幅图叠加一个试验的三套权重，第一幅与并排视频对应。用每次初始机身位置作原点，初始朝向作正前方，向左为正；横纵坐标均为米且等比例。曲线来自 50 Hz 的 MuJoCo 自由基座位置，箭头来自同帧机身四元数的水平朝向。叉号是跌倒终止，空心圆是走满 4 秒。曲线包含身体随步态的摆动。
+
+第三次试验的 300 轮策略在 2 秒时前进约 26 厘米、向右偏约 12 厘米，机身朝向当时仅向右转约 3°；到 4 秒，前进约 51 厘米、右偏约 25 厘米，朝向右转约 21°。位置记录的是此前各步累积的位移，朝向描述的是这一帧的姿态，两者可以不同。前两次蓝线的侧移较小，末端朝向甚至向左，说明偏移的方向和幅度会随试验变化。轨迹可以定位失稳或偏移何时出现；要进一步判断某只脚是否打滑或某个关节是否引起偏移，还需要接触与关节时序证据。
+
+![独立的 32 环境测试，三套权重各自的终点分布](runs/2026-11-28-a100-300/walking-endpoints.png)
+
+第二张图使用另一组 10 秒评估，每个点代表一个环境。提前终止的标记画在上游评估器最后一次有效测量的位置。这组 JSON 只保存汇总位移和航向，因此只画终点。300 轮组的 32 次均走满 10 秒，绝对横向位移中位数约 **0.72 米**，累计航向变化绝对值中位数约 **101°**；官方组分别约 **0.38 米**和 **32°**。两组存活数相同，方向控制的差别在俯视图上更容易看到。
+
+复画时在仓库根目录运行 `python runs/2026-11-28-a100-300/plot_paths.py`，需要 NumPy 与 Matplotlib。脚本逐条核对 9 条回放轨迹的时长和前进位移。[逐帧姿态](runs/2026-11-28-a100-300/gallery/) · [绘图脚本](runs/2026-11-28-a100-300/plot_paths.py) · [5 轮终点](runs/2026-11-28-a100-300/eval-5.json) · [300 轮终点](runs/2026-11-28-a100-300/eval-300.json) · [官方终点](runs/2026-11-28-a100-300/eval-official.json)
+
+<a id="home-2"></a>
+<a id="walk300-1"></a>
+
+### 怎样读这次的 PPO loss
+
+![从本次 TensorBoard 事件文件绘制的四项训练指标](runs/2026-11-28-a100-300/training-curves.png)
+
+横轴是从 0 开始的 PPO 迭代编号，每一项都有 300 条实际记录。浅线保留逐轮波动，深线从第 20 个数据点开始，取截至当轮的最近 20 轮均值。
+
+| TensorBoard 指标 | 第 1 轮 | 第 300 轮 | 最后 20 轮均值 | 该看什么 |
+|---|---:|---:|---:|---|
+| Loss/surrogate | −0.00025 | −0.01270 | −0.01311 | Actor 更新使用的裁剪策略损失；各轮使用新采到的数据，数值的正负和接近零的程度都不能单独衡量走路水平。 |
+| Loss/value | 0.0427 | 0.4555 | 0.4764 | Critic 对训练回报目标的预测误差。策略、访问的姿态和回报目标随训练变化，需结合目标尺度与其他曲线解读。 |
+| Train/mean_reward | −0.392 | 15.900 | 12.368 | 近期训练回合的平均累计回报。回合变长也会影响累计分数。 |
+| Train/mean_episode_length | 23.53 | 234.37 | 186.66 | 近期训练回合平均持续的控制步数，50 步约为 1 秒仿真时间。 |
+
+**数值有没有出问题？** 这 300 轮记录的 TensorBoard 标量均为有限值，每轮的 nan_state 均为 0，保存的四个 checkpoint 通过了张量有限性检查。这支持本次运行数值正常。[校验输出](runs/2026-11-28-a100-300/validation.txt)
+
+**学习是否已经收敛？** 策略损失后段波动较小，但同时价值损失走高、回报和回合长度仍在变化。PPO 没有一个通用的“loss 低于多少就练好了”的阈值。仅凭这张图无法区分价值目标尺度变化与 critic 拟合变差各自的贡献。若要进一步判断策略更新幅度，可在后续训练记录实际 KL 散度（更新前后动作分布差多少）和裁剪比例（多少样本进入裁剪区间）；本次事件文件未记录这两项。
+
+**走路稳不稳？** 给多个 checkpoint 同样的速度指令、相同的初始条件和观察时长，分别检查跌倒、前进速度与转向漂移。这里 300 轮权重在固定直行试验中存活 32/32，末端绝对航向变化中位数仍达 100.7°。这解释了为什么录像中“能连续迈步”和“准确走直”会得到不同结论。本次仅一个训练种子，跨种子训练稳定性仍需重复实验。
+
+**复画这张图。** 在装有 TensorBoard、NumPy 和 Matplotlib 的 Python 环境中运行下方命令，脚本会读取旁边的原始事件文件，核验各曲线的迭代编号和有限性，并重新生成 PNG。[绘图脚本](runs/2026-11-28-a100-300/plot_training.py) · [原始事件文件](runs/2026-11-28-a100-300/events.out.tfevents.1795855854.a100)
+
+```bash
+python runs/2026-11-28-a100-300/plot_training.py
+```
+
 <a id="environment"></a>
 
-## 复现实验的环境配置
+## 自己跑一次：先配好仿真环境
 
 本页记录 2026-11-28 两次 OpenMD 行走训练实际使用的环境。阅读视频、轨迹和曲线只需要浏览器；以下步骤用于在 NVIDIA Linux 服务器上重新训练。Radxa 上的 Debian 与舵机通信工具属于硬件实验。
 
@@ -348,139 +279,126 @@ export CUDA_VISIBLE_DEVICES=0
 
 俯视轨迹的直行评估使用同一任务的 `play` 配置，把前进指令固定为 **0.20 m/s**，横移、转向、头身指令固定为零，移除外加推扰。三次单环境回放各观察最多 4 秒并保存逐帧姿态；另一组用 32 个环境各观察最多 10 秒，保存位移与航向统计。这解释了为什么评估图中有一条固定的直行参考线，而训练本身覆盖多个指令方向。[训练环境参数](runs/2026-11-28-a100-300/params/env.yaml) · [PPO 参数](runs/2026-11-28-a100-300/params/agent.yaml) · [回放配置](services/policy-gallery/evaluate.py) · [32 环境评估命令](runs/2026-11-28-a100-300/test-straight.sh)
 
-<a id="rewards"></a>
+<a id="lessons-3"></a>
 
-## 小鸭子走路，究竟怎样打分？
+### 先用 5 次更新跑通训练和导出
 
-给小鸭子下一个指令：“每秒向前走 20 厘米，别横移，也别转弯。”如果它边走边向右拐，训练程序能察觉**此刻正在转弯**；如果它已经拐偏、随后沿新方向笔直向前，速度跟踪这两项又可以拿满分。俯视图能清楚显示它离起跑线越来越远，但本次配方中，**到起始直线的距离和相对起始朝向的累计偏角都没有直接计分项**。这是读懂 300 轮实验最重要的一点。[实际奖励配置](runs/2026-11-28-a100-300/params/env.yaml#L1609) · [俯视轨迹与终点分布](#walk300-4)
+实验室 A100 服务器已配好训练环境。登录后可直接执行下方代码块；若是首次搭建，先按[环境配置与安装指南](#environment)安装并验证依赖。
 
-<a id="rewards-1"></a>
+下面是 5 轮实验的核心训练调用；完整脚本还记录 GPU 占用、起止时间和退出码。[实际启动脚本](runs/2026-11-28-a100-smoke/train.sh)
 
-### 算给你看：同样是“走偏”，少拿多少分？
-
-每隔 **0.02 秒**打一次分。程序先算各项原始值，再乘各自权重和 0.02，最后相加。正权重项目做得差会少拿奖励；负权重项目按代价大小减分。下面只算两项速度分，假设所有未提及的速度分量都准确、身体没有上下颠簸或横滚俯仰。数字是按配置代入公式的例子，实际回放还会同时产生其他分项。
-
-| 这 0.02 秒里发生了什么 | 平移跟踪得分 | 转动跟踪得分 | 与理想情况的差别 |
-|---|---:|---:|---|
-| 沿机身前方 0.20 m/s，无侧移，无转动 | 0.04000 | 0.04000 | 两项都拿满 |
-| 前进速度正确，但另有 0.10 m/s 的机身侧向速度 | 0.03619 | 0.04000 | 这一小步少拿约 0.00381 分 |
-| 平移正确，但持续以 0.10 rad/s 缓慢转弯 | 0.04000 | 0.03921 | 这一小步少拿约 0.00079 分；持续 10 秒就能转过约 57° |
-| 已经偏航 30°、位于起始直线右侧 25 厘米，此刻沿机身前方以 0.20 m/s 匀速走，转速为零 | 0.04000 | 0.04000 | 单凭已经累积的偏角和偏移，这两项都不会再少分 |
-
-计算依据：在机身坐标系中，平移跟踪原始值为 `exp(−[(vx−指令vx)² + (vy−指令vy)² + vz²] / 0.1)`；转动跟踪为 `exp(−[ωx² + ωy² + (ωz−指令ωz)²] / 0.5)`。两项权重都是 +2，所以各自每步最多贡献 0.04 分。直行评估固定转速指令为零；训练中有转向指令时，按指令转弯也能得高分。[MJLab 1.3.0 两项跟踪函数](https://github.com/mujocolab/mjlab/blob/v1.3.0/src/mjlab/tasks/velocity/mdp/rewards.py#L27-L64) · [上游奖励累加实现](https://github.com/mujocolab/mjlab/blob/v1.3.0/src/mjlab/managers/reward_manager.py)
-
-<a id="rewards-2"></a>
-
-### 这次实际生效的 14 项
-
-下面对应 A100 的 1,024 环境 × 300 轮实验。权重乘到的量各有单位和范围，比较两项的实际影响还要看原始值。最后一列直接摘自第 300 轮日志，保留日志精度。记录器在环境重置时汇总已加权、已乘时间步的分项，并按配置的最长回合时长 20 秒归一化；因此这一列和上面算的单步得分口径不同。[训练日志末轮](runs/2026-11-28-a100-300/train.log#L18536) · [项目头颈奖励源码](https://github.com/JoyandAI/microduck_rl/blob/c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77/src/mjlab_microduck/tasks/mdp.py#L5808)
-
-| 配置项 | 实际权重 | 用通俗的话说 | 末轮 Episode_Reward |
-|---|---:|---|---:|
-| `track_linear_velocity` | +2.0 | 机身前后、左右速度越接近指令越好，上下颠簸也会少得分。 | 0.1693 |
-| `track_angular_velocity` | +2.0 | 转弯速度要跟上指令，同时尽量少做横滚、俯仰旋转。 | 0.0083 |
-| `upright` | +2.0 | 躯干越接近竖直越好。站直后原地换个朝向，仍可获得同样的直立分。 | 0.3075 |
-| `pose` | +1.0 | 腿部主动关节靠近参考姿势得分；站立和行走使用不同容差。 | 0.0189 |
-| `body_ang_vel` | −0.05 | 躯干绕世界水平两轴摇晃得越快，扣得越多。该项只取水平两轴。 | −0.0858 |
-| `angular_momentum` | −0.02 | 全身角动量的模长平方越大，扣得越多。 | −0.0000 |
-| `dof_pos_limits` | −1.0 | 主动关节角度越过软限位时，按越界量扣分。 | −0.0154 |
-| `action_rate_l2` | −0.1 | 相邻两次关节动作指令突变，按差值的平方和扣分。 | −0.2398 |
-| `air_time` | +3.0 | 有运动指令时，每只脚当前连续离地时间落在 0.125 至 0.30 秒的开区间内，就在该控制步计奖。 | 0.2778 |
-| `foot_clearance` | −2.0 | 活动时脚偏离目标离地高度 2 厘米会产生代价，按脚的水平速度加权。 | −0.0051 |
-| `foot_swing_height` | −0.25 | 落脚时回看本次摆动的最高点，按其相对 2 厘米目标的误差平方扣分。 | −0.0215 |
-| `foot_slip` | −0.1 | 有运动指令时，接地脚仍在水平滑动，按脚的水平速度平方扣分。 | −0.0005 |
-| `self_collisions` | −1.0 | 自碰撞传感器报告身体部件互撞时，产生碰撞代价。 | −0.0000 |
-| `head_pose_tracking` | +2.0 | 四个头颈关节分别跟踪指令角度，取四项得分的平均；带齿隙时按输出端角度计算。 | 0.3963 |
-
-日志里的 −0.0000 是四位小数显示值。动作变化惩罚有分阶段配置，首次加重是在每环境走到 12,000 步（第 500 轮）后；此次 300 轮内记录的权重始终为 −0.1。另外五个已配置项 `body_pose_tracking`、`head_pose_bias`、`head_motion`、`head_droop`、`head_forward` 在此次运行的权重均为 0。注意单独的头颈指令跟踪项仍然是 +2。
-
-<a id="rewards-3"></a>
-
-### 为什么站稳了，还会走偏？
-
-直立分看身体有没有倾倒，瞬时速度分看这一刻怎样移动，俯视图看的是几百个控制步累积的位置。缓慢、持续的小转速每步只损失少量跟踪分，却能累积成很大的偏航。即使当下转速已回到零，先前形成的航向误差仍会把后续的前进投影到起始直线的一侧。训练配置里有 `yaw_dc_abs` 和 `yaw_dc_signed`，它们位于 **metrics**，用于观察转向漂移；超过约 70° 的机身倾斜则属于 **terminations**，会结束回合，失去后续得分机会。这里的 70° 指机身倒向地面的倾角，水平转身 70° 不会因此触发跌倒。
-
-在固定直行指令下，300 轮策略 32/32 次都走满 10 秒，绝对横向位移中位数仍约 0.72 米。奖励的设计解释了“平衡好、方向差”为何可以同时发生。要量出哪一个奖励项对偏航影响最大，还需要固定训练预算和种子、仅改变该项后重新训练对照。[逐环境评估数据](runs/2026-11-28-a100-300/eval-300.json)
-
-<a id="walk300"></a>
-
-## OpenMD 行走训练与官方策略对照
-
-2026-11-28，在 A100 上从头训练 OpenMD 带回差行走任务，1,024 个环境，300 轮，seed 42，24 步/环境/轮，共 7,372,800 个环境步。源码为 JoyandAI/microduck_rl 的 openmd-training 提交 c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77。训练仓库工作树干净，PPO 和奖励配置沿用上游。本次增加并行采样规模与迭代数。训练器记录的学习循环 10 分 57 秒。全部 TensorBoard 标量有限，300 轮 nan_state 均为零。训练平均回报由首轮 −0.392 变为末轮 15.900，训练平均回合长度由 23.53 步变为 234.37 步。检查了四个 checkpoint 内的数值张量及自动导出的 ONNX。实际训练脚本、配置、完整训练日志、TensorBoard 事件、模型及散列均在本目录。
-
-~~~bash
+```bash
 cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
   .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
-  --env.scene.num-envs 1024 --agent.max-iterations 300 \
-  --agent.seed 42 --agent.save-interval 100 \
-  --agent.logger tensorboard --agent.run-name walk_a100_1024x300_s42
-~~~
-
-<a id="walk300-1"></a>
-
-### 怎样读这次的 PPO loss
-
-![从本次 TensorBoard 事件文件绘制的四项训练指标](runs/2026-11-28-a100-300/training-curves.png)
-
-横轴是从 0 开始的 PPO 迭代编号，每一项都有 300 条实际记录。浅线保留逐轮波动，深线从第 20 个数据点开始，取截至当轮的最近 20 轮均值。
-
-| TensorBoard 指标 | 第 1 轮 | 第 300 轮 | 最后 20 轮均值 | 该看什么 |
-|---|---:|---:|---:|---|
-| Loss/surrogate | −0.00025 | −0.01270 | −0.01311 | Actor 更新使用的裁剪策略损失；各轮使用新采到的数据，数值的正负和接近零的程度都不能单独衡量走路水平。 |
-| Loss/value | 0.0427 | 0.4555 | 0.4764 | Critic 对训练回报目标的预测误差。策略、访问的姿态和回报目标随训练变化，需结合目标尺度与其他曲线解读。 |
-| Train/mean_reward | −0.392 | 15.900 | 12.368 | 近期训练回合的平均累计回报。回合变长也会影响累计分数。 |
-| Train/mean_episode_length | 23.53 | 234.37 | 186.66 | 近期训练回合平均持续的控制步数，50 步约为 1 秒仿真时间。 |
-
-**数值有没有出问题？** 这 300 轮记录的 TensorBoard 标量均为有限值，每轮的 nan_state 均为 0，保存的四个 checkpoint 通过了张量有限性检查。这支持本次运行数值正常。[校验输出](runs/2026-11-28-a100-300/validation.txt)
-
-**学习是否已经收敛？** 策略损失后段波动较小，但同时价值损失走高、回报和回合长度仍在变化。PPO 没有一个通用的“loss 低于多少就练好了”的阈值。仅凭这张图无法区分价值目标尺度变化与 critic 拟合变差各自的贡献。若要进一步判断策略更新幅度，可在后续训练记录实际 KL 散度（更新前后动作分布差多少）和裁剪比例（多少样本进入裁剪区间）；本次事件文件未记录这两项。
-
-**走路稳不稳？** 给多个 checkpoint 同样的速度指令、相同的初始条件和观察时长，分别检查跌倒、前进速度与转向漂移。这里 300 轮权重在固定直行试验中存活 32/32，末端绝对航向变化中位数仍达 100.7°。这解释了为什么录像中“能连续迈步”和“准确走直”会得到不同结论。本次仅一个训练种子，跨种子训练稳定性仍需重复实验。
-
-**复画这张图。** 在装有 TensorBoard、NumPy 和 Matplotlib 的 Python 环境中运行下方命令，脚本会读取旁边的原始事件文件，核验各曲线的迭代编号和有限性，并重新生成 PNG。[绘图脚本](runs/2026-11-28-a100-300/plot_training.py) · [原始事件文件](runs/2026-11-28-a100-300/events.out.tfevents.1795855854.a100)
-
-```bash
-python runs/2026-11-28-a100-300/plot_training.py
+  --env.scene.num-envs 64 --agent.max-iterations 5 \
+  --agent.seed 42 --agent.logger tensorboard --agent.run-name smoke_a100_64x5_s42
 ```
 
-<a id="walk300-2"></a>
+上例使用本次实验分配到的 GPU 0。复现时将编号换成获分配的卡。任务名中的 `Flat` 表示平地，`Backlash` 表示模拟传动齿隙，`OpenMD` 选择这只 HD-1910 小鸭子。
 
-### 同条件对照
+| 验收问题 | 实际可以检查什么 |
+|---|---|
+| 五轮是否跑完？ | 看日志中的迭代 0 至 4、累计步数 7,680，以及[退出码](runs/2026-11-28-a100-smoke/exit.txt)。 |
+| 更新过程有没有数值异常？ | [全量标量](runs/2026-11-28-a100-smoke/scalars.json)中五轮的 `Episode_Termination/nan_state` 均为 0；[校验记录](runs/2026-11-28-a100-smoke/validation.txt)还检查了 checkpoint 张量。 |
+| 哪个文件用来继续训练？ | [model_4.pt](runs/2026-11-28-a100-smoke/model_4.pt) 保存 actor、critic 和优化器等状态。编号从 0 开始，所以 4 对应第 5 轮。 |
+| 哪个文件给模拟器选择动作？ | [policy.onnx](runs/2026-11-28-a100-smoke/policy.onnx) 用于推理，带观测归一化；[接口检查](runs/2026-11-28-a100-smoke/onnx-check.txt)验证了单个环境的输入形状为 1 × 61、输出为 1 × 14。 |
 
-预训练对照来自 [JoyandAI 的 OpenMD_walk.onnx 与发布说明](https://github.com/JoyandAI/OpenMicroDuck/tree/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies)。按官方 JSON 验证其 SHA-256 为 24267be20b81ecfea545512d1832f4c9a49d416dc35fde2314c8505760e99402。该文件对应行走 m9999。
+完成以上验收后，下一步是让策略在仿真里实际控制小鸭子。每一步都把动作执行后的**新状态**送回同一策略，这叫闭环回放。[闭环回放实现](runs/2026-11-28-a100-smoke/replay/simulate.py) · [扩大至 300 轮的实际命令](runs/2026-11-28-a100-300/train.sh)
 
-三套权重均使用上游 scripts/eval_straightness.py，OpenMD 带回差 play 环境、指令 vx=0.2 m/s、vy=wz=0、头身指令固定为零，外加推扰移除；32 个环境、seed 42、无预热、10 秒窗口。详见 test-straight.sh 和三个 eval JSON（含逐环境结果）。该脚本以**初始朝向**衡量前进。速度样本要求至少观测 5 秒，未满足条件者仍计入存活率分母。末端航向为累计航向变化的绝对值；下表航向统计只含走满 10 秒的环境。
+<a id="skills"></a>
 
-|权重|满 10 秒|前向速度中位数 m/s|有效速度样本|满时环境末端绝对航向变化中位数|
-|---|---:|---:|---:|---:|
-|5 轮|17/32|0.00063|19|10.0°|
-|300 轮|32/32|0.03380|32|100.7°|
-|JoyandAI m9999|32/32|0.11514|32|31.8°|
+## 从一次冒烟测试扩展到八个动作
 
-300 轮权重相较 5 轮提高了本次回放中的存活率，零转向指令下仍有明显偏航。官方权重在同一环境能持续前进，实测速度低于目标 0.2 m/s。有限的测试条件覆盖直行，不覆盖各种地形、转向和扰动。5 轮试验和 300 轮试验的并行环境数不同，无法逐项归因训练收益。当前训练配置中，动作变化惩罚的第一个后续阶段在每环境累计 12,000 步（500 轮）才触发；300 轮还处在其初期阶段。
+本批次使用 JoyandAI 的 `openmd-training` 分支，提交为 `c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77`。每个动作单独训练一套策略。训练队列包含起身、坐站、带传动间隙的行走、地面拾取、右脚踢球、左脚踢球、前滚翻，以及带传动间隙的行走与起身联合任务。联合任务的模仿学习采用同批起身、行走任务的最终 checkpoint 作为两位教师。
 
-<a id="walk300-3"></a>
+<a id="skills-1"></a>
 
-### 观看短回放
+### 启动一次完整队列
 
-gallery 保存各权重的三次 4 秒单环境固定指令回放及 qpos。compare.mp4 取每套权重的第一个试验，并排展示原速及半速动作。三条轨迹的初始 qpos 一致。某条轨迹提前触发 70° 倾斜终止条件时，该画面停在终止帧，标记 FALL / held。300 轮策略在这三次短窗口内均存活，分别前进 0.630、0.567、0.507 米；官方策略分别前进 0.512、0.477、0.483 米。短窗口和 32 环境测试的初始状态与长度不同，请结合 10 秒速度和航向数据解读。指标、公开权重和所有测试均来自离线仿真。
+服务器上的训练环境见 [环境配置](#environment)。仓库的 `scripts/train_flat_skills.py` 应位于下列项目根目录的 scripts 子目录。先检查 GPU 和磁盘，确认 GPU 0 可用；已经启动队列时使用下一节的查看命令。
 
-<a id="walk300-4"></a>
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+nvidia-smi
+df -h .
+systemd-run --user --unit=openmd-flat-skills-10000-s42 \
+  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/train_flat_skills.py" all
+```
 
-### 从俯视图读懂偏航和侧移
+每个子进程调用上游的 `run_train`，使用对应任务的默认奖励、仿真和学习配置，覆盖为 1024 个并行环境、seed 42、10000 次更新、仅在三个展示节点保存以及 TensorBoard 日志。新目录保存一条连续训练的各个阶段。这里选择固定训练预算，便于比较，收敛情况需要用单独评估判断。
 
-![同起点同朝向的逐帧机身轨迹](runs/2026-11-28-a100-300/walking-paths.png)
+<a id="skills-2"></a>
 
-每幅图叠加一个试验的三套权重，第一幅与并排视频对应。用每次初始机身位置作原点，初始朝向作正前方，向左为正；横纵坐标均为米且等比例。曲线来自 50 Hz 的 MuJoCo 自由基座位置，箭头来自同帧机身四元数的水平朝向。叉号是跌倒终止，空心圆是走满 4 秒。曲线包含身体随步态的摆动。
+### 查看实际进度和产物
 
-第三次试验的 300 轮策略在 2 秒时前进约 26 厘米、向右偏约 12 厘米，机身朝向当时仅向右转约 3°；到 4 秒，前进约 51 厘米、右偏约 25 厘米，朝向右转约 21°。位置记录的是此前各步累积的位移，朝向描述的是这一帧的姿态，两者可以不同。前两次蓝线的侧移较小，末端朝向甚至向左，说明偏移的方向和幅度会随试验变化。轨迹可以定位失稳或偏移何时出现；要进一步判断某只脚是否打滑或某个关节是否引起偏移，还需要接触与关节时序证据。
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+journalctl --user -u openmd-flat-skills-10000-s42 -n 20 --no-pager
+tail -n 60 runs/flat_1024_s42_10000/standup/train.log
+find runs/flat_1024_s42_10000 -name 'update_*.onnx' | sort
+```
 
-![独立的 32 环境测试，三套权重各自的终点分布](runs/2026-11-28-a100-300/walking-endpoints.png)
+将 `standup` 换成 `sitstand`、`walk`、`groundpick`、`rightkick`、`leftkick`、`roulade` 或 `velstand` 即可查看对应日志。每个动作的子目录保存完整训练输出、TensorBoard 事件、参数和模型。RSL-RL 从零编号；更新 100 次得到 `model_99.pt`，更新 1000 次得到 `model_999.pt`，更新 10000 次得到 `model_9999.pt`。对应 ONNX 按实际更新次数命名为 `update_100.onnx`、`update_1000.onnx` 和 `update_10000.onnx`。队列检查三组文件并在正常退出后写入 `complete`。服务日志记录每项退出码。
 
-第二张图使用另一组 10 秒评估，每个点代表一个环境。提前终止的标记画在上游评估器最后一次有效测量的位置。这组 JSON 只保存汇总位移和航向，因此只画终点。300 轮组的 32 次均走满 10 秒，绝对横向位移中位数约 **0.72 米**，累计航向变化绝对值中位数约 **101°**；官方组分别约 **0.38 米**和 **32°**。两组存活数相同，方向控制的差别在俯视图上更容易看到。
+训练队列和参数都可以直接在脚本里查看。[八动作训练脚本](scripts/train_flat_skills.py)
 
-复画时在仓库根目录运行 `python runs/2026-11-28-a100-300/plot_paths.py`，需要 NumPy 与 Matplotlib。脚本逐条核对 9 条回放轨迹的时长和前进位移。[逐帧姿态](runs/2026-11-28-a100-300/gallery/) · [绘图脚本](runs/2026-11-28-a100-300/plot_paths.py) · [5 轮终点](runs/2026-11-28-a100-300/eval-5.json) · [300 轮终点](runs/2026-11-28-a100-300/eval-300.json) · [官方终点](runs/2026-11-28-a100-300/eval-official.json)
+<a id="sitstand-extra"></a>
+
+### 把坐站续训到 15000 轮
+
+**坐站追加实验（累计 15000 次更新）**。以 `sitstand/model_9999.pt` 为起点，在物理 GPU 1 上继续同一任务，1024 个环境、seed 42，追加 5000 次 PPO 更新。训练日志使用从零开始的编号 10000 至 14999。最终录像显示 STAND/SIT 指令和机身高度。[续训代码](scripts/resume_sitstand.py) · [录像代码](scripts/render_flat_skill.py)
+
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+systemd-run --user --unit=openmd-sitstand-15000 \
+  --setenv=CUDA_VISIBLE_DEVICES=1 --setenv=OMP_NUM_THREADS=4 \
+  --setenv=PYTHONUNBUFFERED=1 --setenv=MUJOCO_GL=egl --setenv=WANDB_MODE=offline \
+  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/resume_sitstand.py"
+journalctl --user -u openmd-sitstand-15000 -f
+```
+
+**GPU 1 同卡并行**。坐站续训期间，前滚翻作为独立进程使用同一张卡，分别保存模型和日志。前滚翻仍使用 1024 个环境、seed 42，展示 100、1000、10000 次更新。该次运行的启动命令如下。
+
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+mkdir -p runs/flat_1024_s42_10000/roulade
+systemd-run --user --unit=openmd-roulade-gpu1 \
+  --property=StandardOutput=append:"$PWD/runs/flat_1024_s42_10000/roulade/train.log" \
+  --property=StandardError=inherit --setenv=CUDA_VISIBLE_DEVICES=1 \
+  "$PWD/microduck_rl/.venv/bin/python" "$PWD/scripts/train_flat_skills.py" roulade
+```
+
+较早的行走实验有两段完整录像：
+
+<a id="skills-3"></a>
+
+### 怎么看动作有没有学会
+
+用相同的初始姿势和指令比较三个阶段，再换一组随机初始条件复测。起身看不同倒地朝向的起身成功率和起身后保持站立的时间；坐站看两种指令的成功率；行走看速度误差、横向偏移和摔倒率；联合任务同时看行走和跌倒恢复。踢球看命中率与球沿目标方向的位移；拾取看拾取成功率；前滚翻看是否完成整圈且恢复平衡。TensorBoard 的平均回报和 loss 用来解释学习过程，动作质量要从对应任务的回放和数值评估确认。
+
+<a id="skills-4"></a>
+
+### 在网页里看同一动作的三个阶段
+
+在已连接实验室服务器转发的 Mac 上打开 [仿真回放页](http://127.0.0.1:18760/)，展开“八个动作 · 分阶段仿真录像”，先选“策略类型”，再选该动作的“权重文件”（例如 `update_1000.onnx`）。播放器显示该权重生成的录像。每段录像用对应任务的 MuJoCo 模型、该阶段的 ONNX 和 seed 42 重新运行一次，最多 8 秒，回合提前结束就停止录制。起身使用面朝下的初始条件。一个固定起点的录像可以说明这一次尝试发生了什么，估算成功率还需要更多初始条件。
+
+后台的录像队列会在权重落盘后生成 MP4，网页只列出完整录像。复现时在项目根目录启动一次录像队列：
+
+```bash
+cd /home/students/user/myf/OpenMicroDuck-Lab
+systemd-run --user --unit=openmd-flat-replay-10000 \
+  /bin/bash "$PWD/scripts/render_flat_queue.sh"
+```
+
+[录像队列](scripts/render_flat_queue.sh) · [MuJoCo 录像脚本](scripts/render_flat_skill.py) · [网页播放器](services/policy-gallery/viewer.py)
+
+## 实验原始记录
+
+要复画图、核对模型或排查环境差异，可以展开对应实验，按原始命令和日志逐项对照。
+
+<details>
+<summary>5 轮行走：安装、训练结果和 checkpoint 校验</summary>
 
 <a id="smoke"></a>
 
@@ -528,6 +446,39 @@ export CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1
 
 最终 checkpoint 为 model_4.pt。训练器自动写出的 ONNX 已用 scripts/check_openmd_training.py --onnx 验证输入输出及数值探针。此轮未单独评估步态。原始运行目录位于训练仓库的 logs/rsl_rl/openmd_velocity/20261128-164010_smoke_a100_64x5_s42。归档时移除终端颜色码，对事件文件名中的主机名做了替换，并将 ONNX 文件命名为 policy.onnx。params/ 保存实际生效的环境与 PPO 参数，scalars.json 包含全量标量，packages.txt 保存包版本。
 
+</details>
+
+<details>
+<summary>300 轮行走：训练命令和三段短回放的测量结果</summary>
+
+<a id="walk300"></a>
+
+## OpenMD 行走训练与官方策略对照
+
+2026-11-28，在 A100 上从头训练 OpenMD 带回差行走任务，1,024 个环境，300 轮，seed 42，24 步/环境/轮，共 7,372,800 个环境步。源码为 JoyandAI/microduck_rl 的 openmd-training 提交 c85b80c2044a3d843ebbfcb6ad1c1be0c5772b77。训练仓库工作树干净，PPO 和奖励配置沿用上游。本次增加并行采样规模与迭代数。训练器记录的学习循环 10 分 57 秒。全部 TensorBoard 标量有限，300 轮 nan_state 均为零。训练平均回报由首轮 −0.392 变为末轮 15.900，训练平均回合长度由 23.53 步变为 234.37 步。检查了四个 checkpoint 内的数值张量及自动导出的 ONNX。实际训练脚本、配置、完整训练日志、TensorBoard 事件、模型及散列均在本目录。
+
+~~~bash
+cd /home/students/user/myf/OpenMicroDuck-Lab/microduck_rl
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=4 PYTHONUNBUFFERED=1 \
+  .venv/bin/train Mjlab-Velocity-Flat-Backlash-OpenMD \
+  --env.scene.num-envs 1024 --agent.max-iterations 300 \
+  --agent.seed 42 --agent.save-interval 100 \
+  --agent.logger tensorboard --agent.run-name walk_a100_1024x300_s42
+~~~
+
+<a id="walk300-3"></a>
+
+### 观看短回放
+
+gallery 保存各权重的三次 4 秒单环境固定指令回放及 qpos。compare.mp4 取每套权重的第一个试验，并排展示原速及半速动作。三条轨迹的初始 qpos 一致。某条轨迹提前触发 70° 倾斜终止条件时，该画面停在终止帧，标记 FALL / held。300 轮策略在这三次短窗口内均存活，分别前进 0.630、0.567、0.507 米；官方策略分别前进 0.512、0.477、0.483 米。短窗口和 32 环境测试的初始状态与长度不同，请结合 10 秒速度和航向数据解读。指标、公开权重和所有测试均来自离线仿真。
+
+[实际训练命令](runs/2026-11-28-a100-300/train.sh) · [实验数据目录](runs/2026-11-28-a100-300/)
+
+</details>
+
+<details>
+<summary>5 轮权重的 ONNX 回放与视频录制</summary>
+
 <a id="replay"></a>
 
 ## 五轮 PPO 的 ONNX 闭环回放
@@ -546,6 +497,11 @@ nohup .venv/bin/python -u ../replay-smoke/viewer.py > ../replay-smoke/viewer.log
 服务监听服务器 127.0.0.1:18759。本机通过 SSH 将 127.0.0.1:18759 转发到服务器同一端口。视频为 960 × 576、25 fps、590 帧。归档的 episode-*.npy 保存各次仿真的姿态。
 
 [闭环仿真代码](runs/2026-11-28-a100-smoke/replay/simulate.py) · [视频渲染代码](runs/2026-11-28-a100-smoke/replay/render.py) · [逐次结果](runs/2026-11-28-a100-smoke/replay/results.json)
+
+</details>
+
+<details>
+<summary>实验室回放网页的部署和服务恢复</summary>
 
 <a id="gallery"></a>
 
@@ -581,9 +537,10 @@ journalctl --user -u openmd-policy-import -n 40
 
 [权重导入](services/policy-gallery/import_policies.py) · [行走评估](services/policy-gallery/evaluate.py) · [网页服务](services/policy-gallery/openmd-gallery.service) · [健康检查](services/policy-gallery/check-health.sh)
 
-## 历史记录与交接资料
+</details>
 
-以下按原记录保留资源预检、硬件排障、早期训练计划及交接模板。复现本批训练请使用上方[八动作训练命令](#skills)。
+<details>
+<summary>首次 GPU 与磁盘预检记录</summary>
 
 <a id="preflight"></a>
 
@@ -643,6 +600,18 @@ train Mjlab-Velocity-Flat-Backlash-OpenMD \
   --agent.logger tensorboard \
   --agent.run-name "smoke_m6_$(date +%Y%m%d_%H%M%S)"
 ~~~
+
+</details>
+
+<a id="home-4"></a>
+<a id="hardware"></a>
+
+## 硬件调试与项目交接
+
+接入 7.4 V 电池给舵机总线供电后，Radxa 收到了 15 个舵机和 ID 200 的 IMU 桥接模块的 PING 响应。当时验证到了这一步。关节控制、IMU 数据质量和真实行走仍待验证，板端后台服务也有待修复。[当时的只读扫描脚本](scripts/scan_hd1910.py)
+
+<details>
+<summary>Radxa 启动、Debian 与 SSH</summary>
 
 <a id="archive-01"></a>
 
@@ -720,6 +689,11 @@ If the command `ssh` is absent on Debian, install `openssh-server`. If `sshd -t`
 - [Radxa ZERO 3 documentation](https://docs.radxa.com/zero/zero3)
 - [OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck)
 
+</details>
+
+<details>
+<summary>Zero Robot HAT、UART2 与供电</summary>
+
 <a id="archive-02"></a>
 
 ## 02 · Zero Robot HAT, UART2 and power safety
@@ -781,6 +755,11 @@ The UART2_M0 pin functions are commonly mapped to 40-pin **Pin 8 (TX)** and **Pi
 - [Radxa ZERO 3 docs](https://docs.radxa.com/zero/zero3)
 - [OpenMicroDuck hardware BOM](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/bom.md)
 - [OpenMicroDuck servo notes](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/servo.md)
+
+</details>
+
+<details>
+<summary>舵机 ID 扫描与原始输出</summary>
 
 <a id="archive-03"></a>
 
@@ -877,6 +856,11 @@ Duplicate IDs cannot be distinguished reliably by a shared-bus scan. Verify any 
 
 `Detected IDs: []` means **no validated response**, not “all servos are dead”. Check HAT servo power first (this was the real issue in the field session), then connector orientation, half-duplex translator, UART2 pinmux, device ownership, protocol/baud and physical cable continuity. Never brute-force write register values to “test”.
 
+</details>
+
+<details>
+<summary>robotctl 与后台服务诊断</summary>
+
 <a id="archive-04"></a>
 
 ## 04 · Why robotctl works but robotd health is unavailable
@@ -934,6 +918,68 @@ If the goal is **only** to establish bus presence, use the isolated read-only Pi
 5. Keep an accessible emergency stop / power disconnect and a mechanical stand that cannot drop the robot when torque changes.
 
 Official context: [runtime architecture](https://github.com/pollen-robotics/microduck/blob/main/docs/design/robotd-design.md), [OpenMicroDuck architecture](https://github.com/JoyandAI/OpenMicroDuck/blob/main/docs/architecture.md).
+
+</details>
+
+<details>
+<summary>排障记录与诊断命令</summary>
+
+<a id="archive-06"></a>
+
+## 06 · Troubleshooting matrix & observed session
+
+<a id="archive-06-1"></a>
+
+### Actual session — 2026-11-28
+
+**Board:** Radxa ZERO 3W, Debian Bookworm, Zero Robot HAT, FT-HLS HD1910 servos.
+
+**Observed:** `/dev/ttyS1` and `/dev/ttyS2` were present; no `ttyUSB` / `ttyACM` device; `fuser /dev/ttyS2` empty. Kernel printed `fe660000.serial: ttyS2 ... 16550A`. Robot configuration: `variant = "open_microduck"`, `driver = "hd1910"`, `port = "/dev/ttyS2"`.
+
+Before HAT servo power, a full read-only Ping scan at 1 Mbps returned `Detected IDs: []` / `Total: 0`; sample ID 1/10/11/20/30 all read `RX: EMPTY`. After powering the HAT using the correct 7.4 V battery configuration, unchanged scan returned IDs 10–14, 20–24, 30–34, 200 (16 responses).
+
+**Result interpretation:** Powering the servo rail resolved the observed “zero responses” case. Servo motion, torque safety, IMU data quality, policy inference and training remain unverified.
+
+<a id="archive-06-2"></a>
+
+### Symptoms and next checks
+
+| Symptom | Likely areas | Safe first action |
+|---|---|---|
+| HDMI no signal | Input/cable, OS image lacks desktop, boot failure | Check network / SSH; use 3.3 V UART for boot logs if necessary |
+| SSH “Connection closed by ... port 22” | Service/config/remote end closes session | On Radxa check `systemctl status ssh`, `journalctl -u ssh`, then Mac `ssh -vvv` |
+| `/dev/ttyS2` missing | Device tree / kernel overlay | Inspect `dmesg` and board image; do not short pins |
+| `ttyS2` exists but Ping `Total: 0` | Servo power, HAT/half-duplex, pinmux, cable, protocol/baud | **Check servo power first**, then UART wiring and ownership |
+| `Registered FIQ tty driver` | Kernel registered FIQ driver | Do not infer UART is occupied without more evidence |
+| `robotctl health` cannot reach sockets | Missing/stopped robot services | Inspect installed binaries, systemd units and config read-only |
+| 16 Ping replies but no motion | Ping is not actuation/IMU test | Do not attempt motion with broken shell |
+| PPO OpenMD task not listed | Wrong Git branch, missing editable installation | Verify `python scripts/check_openmd_training.py` and task ID |
+| CUDA OOM in training | Too many concurrent envs or shared GPU load | Reduce env count; obey lab sharing policy |
+
+<a id="archive-06-3"></a>
+
+### Read-only diagnostics bundle (safe with broken shell)
+
+~~~bash
+whoami
+hostname -I
+ls -l /dev/ttyS* 2>/dev/null
+sudo fuser -v /dev/ttyS2 2>/dev/null
+sudo dmesg | grep -Ei 'ttyS2|fiq|uart2' | tail -n 30
+robotctl --help
+robotctl version
+robotctl health
+systemctl status robotd --no-pager -l
+ls -lah /opt/robot/daemon/current/bin/
+grep -A 12 '^\[bus\]' /etc/robot/robotd.toml
+~~~
+
+Keep real IP addresses, passwords and SSH keys out of shared issue reports.
+
+</details>
+
+<details>
+<summary>早期离线训练计划（历史版本）</summary>
 
 <a id="archive-05"></a>
 
@@ -1099,57 +1145,10 @@ The local browser visits `http://127.0.0.1:18765`. This runs pre-trained ONNX in
 - [ ] ONNX exported with normalizer and shape verified.
 - [ ] New policy **not** deployed to damaged hardware.
 
-<a id="archive-06"></a>
+</details>
 
-## 06 · Troubleshooting matrix & observed session
-
-<a id="archive-06-1"></a>
-
-### Actual session — 2026-11-28
-
-**Board:** Radxa ZERO 3W, Debian Bookworm, Zero Robot HAT, FT-HLS HD1910 servos.
-
-**Observed:** `/dev/ttyS1` and `/dev/ttyS2` were present; no `ttyUSB` / `ttyACM` device; `fuser /dev/ttyS2` empty. Kernel printed `fe660000.serial: ttyS2 ... 16550A`. Robot configuration: `variant = "open_microduck"`, `driver = "hd1910"`, `port = "/dev/ttyS2"`.
-
-Before HAT servo power, a full read-only Ping scan at 1 Mbps returned `Detected IDs: []` / `Total: 0`; sample ID 1/10/11/20/30 all read `RX: EMPTY`. After powering the HAT using the correct 7.4 V battery configuration, unchanged scan returned IDs 10–14, 20–24, 30–34, 200 (16 responses).
-
-**Result interpretation:** Powering the servo rail resolved the observed “zero responses” case. Servo motion, torque safety, IMU data quality, policy inference and training remain unverified.
-
-<a id="archive-06-2"></a>
-
-### Symptoms and next checks
-
-| Symptom | Likely areas | Safe first action |
-|---|---|---|
-| HDMI no signal | Input/cable, OS image lacks desktop, boot failure | Check network / SSH; use 3.3 V UART for boot logs if necessary |
-| SSH “Connection closed by ... port 22” | Service/config/remote end closes session | On Radxa check `systemctl status ssh`, `journalctl -u ssh`, then Mac `ssh -vvv` |
-| `/dev/ttyS2` missing | Device tree / kernel overlay | Inspect `dmesg` and board image; do not short pins |
-| `ttyS2` exists but Ping `Total: 0` | Servo power, HAT/half-duplex, pinmux, cable, protocol/baud | **Check servo power first**, then UART wiring and ownership |
-| `Registered FIQ tty driver` | Kernel registered FIQ driver | Do not infer UART is occupied without more evidence |
-| `robotctl health` cannot reach sockets | Missing/stopped robot services | Inspect installed binaries, systemd units and config read-only |
-| 16 Ping replies but no motion | Ping is not actuation/IMU test | Do not attempt motion with broken shell |
-| PPO OpenMD task not listed | Wrong Git branch, missing editable installation | Verify `python scripts/check_openmd_training.py` and task ID |
-| CUDA OOM in training | Too many concurrent envs or shared GPU load | Reduce env count; obey lab sharing policy |
-
-<a id="archive-06-3"></a>
-
-### Read-only diagnostics bundle (safe with broken shell)
-
-~~~bash
-whoami
-hostname -I
-ls -l /dev/ttyS* 2>/dev/null
-sudo fuser -v /dev/ttyS2 2>/dev/null
-sudo dmesg | grep -Ei 'ttyS2|fiq|uart2' | tail -n 30
-robotctl --help
-robotctl version
-robotctl health
-systemctl status robotd --no-pager -l
-ls -lah /opt/robot/daemon/current/bin/
-grep -A 12 '^\[bus\]' /etc/robot/robotd.toml
-~~~
-
-Keep real IP addresses, passwords and SSH keys out of shared issue reports.
+<details>
+<summary>项目交接模板与上游资料</summary>
 
 <a id="handover"></a>
 
@@ -1221,3 +1220,5 @@ Deliver: environment matrix, versioned install guide, full smoke-training log, b
 - [OpenMicroDuck Motion Lab](https://github.com/JoyandAI/OpenMicroDuck/tree/main/motion-lab)
 - [microduck_rl / openmd-training](https://github.com/JoyandAI/microduck_rl/tree/openmd-training)
 - [Chinese PPO training tutorial](https://github.com/JoyandAI/microduck_rl/blob/openmd-training/docs/OpenMicroDuck_PPO%E8%AE%AD%E7%BB%83%E6%95%99%E7%A8%8B.md)
+
+</details>
