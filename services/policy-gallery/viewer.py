@@ -22,6 +22,10 @@ SKILLS = dict(standup="倒地起身", sitstand="坐站", walk="行走", groundpi
               rightkick="右脚踢球", leftkick="左脚踢球", roulade="前滚翻", velstand="行走与恢复")
 OFFICIAL = dict(sitstand="sitstand", walk="walk", groundpick="ground_pick",
                 rightkick="kick_right", roulade="roulade", velstand="stand")
+COMMUNITY = {
+    "standup": "DuckBuddy · HD-1910 起身 · 9997",
+    "leftkick": "Pollen Robotics · 左踢 · 原版跨机型",
+}
 
 
 def available():
@@ -39,6 +43,9 @@ def available():
         official = runs / "official-b68c608" / skill / "update_official.onnx"
         if skill in OFFICIAL and official.is_file():
             choices[f"官方 · OpenMD_{OFFICIAL[skill]}.onnx"] = official
+        community = runs / "community-duckbuddy-da1db35" / skill / "update_community.onnx"
+        if skill in COMMUNITY and community.is_file():
+            choices[COMMUNITY[skill]] = community
         groups[SKILLS[skill]] = choices
     for meta in sorted((BASE / "catalog").glob("*/policy.json"), reverse=True):
         policy = meta.with_name("policy.onnx")
