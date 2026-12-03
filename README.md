@@ -55,7 +55,7 @@ sudo /usr/bin/python3 ~/scan_hd1910.py
 
 [![5 轮、300 轮和官方策略的直行对照](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
 
-后来我们把实验扩展到八个动作，每个动作单独练。沿同一行从左往右看，可以比较同一套策略更新 100、1000、10000 次时的表现。每格都是一次实际回放，点击动图可看原始 MP4。「待归档」的位置会随录像发布补上。
+后来我们把实验扩展到八个动作，每个动作单独练。沿同一行从左往右看，可以比较同一套策略更新 100、1000、10000 次时的表现。每格都是一次实际回放，点击动图可看原始 MP4。
 
 | 平地动作 | 100 次 PPO 更新 | 1000 次 PPO 更新 | 10000 次 PPO 更新 | 公开参考权重 |
 |---|---|---|---|---|
@@ -66,7 +66,7 @@ sudo /usr/bin/python3 ~/scan_hd1910.py
 | 右脚踢球 | [![右脚踢球 · 100 次更新 · 5 秒](runs/2026-11-30-flat-skills/rightkick-100.gif)](runs/2026-11-30-flat-skills/rightkick-100.mp4) | [![右脚踢球 · 1000 次更新 · 5 秒](runs/2026-11-30-flat-skills/rightkick-1000.gif)](runs/2026-11-30-flat-skills/rightkick-1000.mp4) | [![右脚踢球 · 10000 次更新 · 5 秒](runs/2026-11-30-flat-skills/rightkick-10000.gif)](runs/2026-11-30-flat-skills/rightkick-10000.mp4) | [![官方右脚踢球回放](runs/official-b68c608/rightkick.gif)](runs/official-b68c608/rightkick.mp4) |
 | 左脚踢球 | [![左脚踢球 · 100 次更新 · 5 秒](runs/2026-11-30-flat-skills/leftkick-100.gif)](runs/2026-11-30-flat-skills/leftkick-100.mp4) | [![左脚踢球 · 1000 次更新 · 5 秒](runs/2026-11-30-flat-skills/leftkick-1000.gif)](runs/2026-11-30-flat-skills/leftkick-1000.mp4) | [![左脚踢球 · 10000 次更新 · 5 秒](runs/2026-11-30-flat-skills/leftkick-10000.gif)](runs/2026-11-30-flat-skills/leftkick-10000.mp4) | [![Pollen Robotics · 原版左踢（跨机型）在 OpenMD 中的回放](runs/community-duckbuddy-da1db35/leftkick/update_community.gif)](runs/community-duckbuddy-da1db35/leftkick/update_community.mp4) |
 | 前滚翻 | [![前滚翻 · 100 次更新 · 5 秒](runs/2026-11-30-flat-skills/roulade-100.gif)](runs/2026-11-30-flat-skills/roulade-100.mp4) | [![前滚翻 · 1000 次更新 · 5 秒](runs/2026-11-30-flat-skills/roulade-1000.gif)](runs/2026-11-30-flat-skills/roulade-1000.mp4) | [![前滚翻 · 10000 次更新 · 5 秒](runs/2026-11-30-flat-skills/roulade-10000.gif)](runs/2026-11-30-flat-skills/roulade-10000.mp4) | [![官方前滚翻回放](runs/official-b68c608/roulade.gif)](runs/official-b68c608/roulade.mp4) |
-| 行走与跌倒恢复 | [![行走与跌倒恢复 · 100 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/velstand-100.gif)](runs/2026-11-30-flat-skills/velstand-100.mp4) | [![行走与跌倒恢复 · 1000 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/velstand-1000.gif)](runs/2026-11-30-flat-skills/velstand-1000.mp4) | 待归档 | [![官方行走与跌倒恢复回放](runs/official-b68c608/velstand.gif)](runs/official-b68c608/velstand.mp4) |
+| 行走与跌倒恢复 | [![行走与跌倒恢复 · 100 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/velstand-100.gif)](runs/2026-11-30-flat-skills/velstand-100.mp4) | [![行走与跌倒恢复 · 1000 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/velstand-1000.gif)](runs/2026-11-30-flat-skills/velstand-1000.mp4) | [![行走与跌倒恢复 · 10000 次更新 · 8.04 秒](runs/2026-11-30-flat-skills/velstand-10000.gif)](runs/2026-11-30-flat-skills/velstand-10000.mp4) | [![官方行走与跌倒恢复回放](runs/official-b68c608/velstand.gif)](runs/official-b68c608/velstand.mp4) |
 
 最后一列有六项使用 JoyandAI 的官方 ONNX，另外两项的来源见表下说明。所有录像都在本项目对应的 OpenMD 任务里以 seed 42 运行。点击动图可看完整录像。官方的 `OpenMD_stand.onnx` 对应「行走与跌倒恢复」；独立倒地起身和左脚踢球在这个版本中没有单独发布。六个官方文件已按 JoyandAI 清单核对 SHA-256。[官方模型清单](https://github.com/JoyandAI/OpenMicroDuck/blob/b68c608e65d55a064b5d9e27f97d84e905862bdc/policies/OpenMD_policy_settings_20261028.json)
 
