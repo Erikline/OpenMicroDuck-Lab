@@ -1,0 +1,22 @@
+#!/bin/bash
+set -eu
+cd "$HOME/openmd-voice"
+case "${1:-}" in
+  --status) systemctl --user is-active openmd-voice openmd-voice-reply; exit ;;
+  "") ;;
+  *) echo '用法 ~/duck-home [--status]'; exit 2 ;;
+esac
+[[ -t 0 ]] || exit 2
+exec 9>"${XDG_RUNTIME_DIR:?}/duck-home-launch.lock"
+flock -n 9 || { echo '已有会话'; exit 1; }
+while true; do
+    systemctl --user is-active --quiet openmd-voice || { echo '监听离线'; exit 1; }
+    if pgrep -x robotd >/dev/null; then echo '控制器已占用'; exit 1; fi
+    echo '仅限受支撑 HOME。托稳躯干，手离关节，准备断电。输入 h 开启一次，回车退出。'
+    read -r choice || exit
+    [[ "$choice" == h ]] || exit 0
+    sudo -v
+    echo '等 READY 后说站立。说放松或暂停请求松扭矩，约 18 秒也会请求释放。'
+    /usr/bin/python3 -u home_link.py
+    echo '会话已结束。若未确认松扭矩或出现异常，请退出并检查，勿重复启动。'
+done
