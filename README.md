@@ -5,6 +5,16 @@
 
 简体中文 · [English](README.en.md) · [系统架构](docs/architecture.md) · [硬件清单](docs/hardware.md) · [语音预览](docs/voice.md) · [排查问题](docs/troubleshooting.md) · [参与项目](CONTRIBUTING.md)
 
+**[▶ 32 秒看完八种动作](media/ppo.mp4)** · [完整仿真录像](#仿真录像)
+
+[![MuJoCo 起身对比，点击观看八种动作](media/cover.jpg)](media/ppo.mp4)
+
+同一个起身任务，右侧的小鸭子已经站起来了，左边两只还在地上。三栏从左到右分别训练了 100、1,000 和 10,000 次 PPO 更新。每个任务展示开头 4 秒，提前结束的录像会显示「Replay ended」。画面经过居中裁切，完整视野和后续动作可在下方原片中查看。
+
+如果这些实验对你有帮助，欢迎点右上角的 **Star** 收藏项目。
+
+## 直行实验
+
 **一只双足小鸭子，练了 300 轮，为什么还是走不直？**
 
 [![MuJoCo 直行实验，左为 5 轮，中为 300 轮，右为官方策略](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
