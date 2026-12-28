@@ -3,6 +3,8 @@
 
 # OpenMicroDuck Lab
 
+简体中文 · [English](README.en.md)
+
 **一只双足小鸭子，练了 300 轮，为什么还是走不直？**
 
 [![MuJoCo 直行实验，左为 5 轮，中为 300 轮，右为官方策略](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
