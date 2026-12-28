@@ -2,6 +2,16 @@
 
 [简体中文](README.md) · English
 
+**[▶ Eight skills in 32 seconds](media/ppo.mp4)** · [Full simulation clips](README.md#仿真录像)
+
+[![Three policies attempt to stand up in MuJoCo](media/cover.jpg)](media/ppo.mp4)
+
+Watch the duck on the right stand while the others are still on the ground. Each row of three shows the first four seconds of a task at 100, 1,000 and 10,000 PPO updates. The clips are center-cropped and play at normal speed. “Replay ended” marks a shorter recording. Each clip represents a single rollout.
+
+If these comparisons help your own experiments, star the repository to find it again.
+
+## Walking experiment
+
 Can a biped stay upright for ten seconds and still miss its target? In our MuJoCo test, all 32 environments survived with the 300-update policy. Median absolute heading change reached 100.7°.
 
 [![Walking comparison, from left to right, 5 updates, 300 updates and the reference policy](runs/2026-11-28-a100-300/compare-preview.gif)](runs/2026-11-28-a100-300/compare.mp4)
