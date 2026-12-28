@@ -35,3 +35,5 @@ This regenerates plots in the archive directory. For training, follow the [pinne
 ## Physical robot
 
 The Radxa ZERO 3W setup uses a Zero Robot HAT and HD-1910 servos. We observed supported stepping. A ground trial stopped during the rise after a forward tilt alert. Independent walking remains unverified. Start with the [bus checks](README.md#hardware) and [recorded joint readings](README.md#leg-check). Keep per-device offsets local to each robot.
+
+[System diagram with Chinese labels](docs/architecture.md)
