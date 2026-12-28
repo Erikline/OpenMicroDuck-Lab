@@ -3,7 +3,7 @@
 
 # OpenMicroDuck Lab
 
-简体中文 · [English](README.en.md) · [系统架构](docs/architecture.md)
+简体中文 · [English](README.en.md) · [系统架构](docs/architecture.md) · [硬件清单](docs/hardware.md)
 
 **一只双足小鸭子，练了 300 轮，为什么还是走不直？**
 
