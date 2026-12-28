@@ -179,6 +179,13 @@ ID=23 raw=951 angle=+96.42 deg torque=0
 
 **自己查数据**　打开 [关节读数表](runs/2026-12-19-leg-calibration/readings.csv)，筛选 `id=24`，对比文件名中带 `064015Z`、`064019Z` 和 `064600Z` 的记录。时间按 UTC 标注，`sample` 是该文件内的采样序号。表中共 668 条单关节读数，来自 23 份快照。写入过程另存为 [左腿回执](runs/2026-12-19-leg-calibration/20261219T063816Z-leg-midpoint-write.json) 和 [右腿回执](runs/2026-12-19-leg-calibration/20261219T064428Z-leg-midpoint-write.json)。其中 `offset_raw` 属于这台机器，别复制到另一台舵机上。
 
+在仓库根目录用 Python 3 复算左脚踝。工具只读 CSV，按快照打印样本数、最小值、中位数和最大值（度），避免把不同摆放姿势混在一起。
+
+~~~sh
+python3 scripts/summarize_readings.py runs/2026-12-19-leg-calibration/readings.csv --id 24
+~~~
+
+
 <a id="head-check"></a>
 
 ### 2026 年 12 月 19 日 · 头朝前时，哪些关节需要校准？
