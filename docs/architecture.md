@@ -1,6 +1,6 @@
 # 从策略到关节，数据经过哪里？
 
-[首页](../README.md) · [仿真对照](../README.md#仿真录像)
+[首页](../README.md) · [仿真对照](gallery.md)
 
 ```mermaid
 flowchart TB
@@ -25,7 +25,7 @@ flowchart TB
 ## 三个需要单独验证的环节
 
 1. **策略导出**　[训练队列](../scripts/train_flat_skills.py)生成的策略由[回放程序](../scripts/render_flat_skill.py)加载。图中的仿真闭环没有自动部署到主板的步骤。
-2. **串口归属**　图中两条通往 UART2 的路径互斥。先按[串口检查](../README.md#zero)核对占用情况。总线的 PING 应答只能证明通信成功。
+2. **串口归属**　图中两条通往 UART2 的路径互斥。先按[串口检查](board.md#zero)核对占用情况。总线的 PING 应答只能证明通信成功。
 3. **语音路由**　[文件预览](../scripts/voice_preview.py)只显示识别结果。[会话桥](../scripts/home_link.py)通过本地连接传递动作码。[动作处理](../scripts/voice_actions_guarded.py)依赖板端环境。聊天回复没有通向关节的接口。
 
 ## 可选聊天链路
