@@ -1,6 +1,6 @@
 # OpenMicroDuck 硬件核对表
 
-[首页](../README.md) · [首次查询](../README.md#hardware)
+[首页](../README.md) · [首次查询](board.md#hardware)
 
 先按目标选择硬件。看离线录像只需要浏览器。重跑仿真需要训练环境，主板和舵机可以留到实机阶段再准备。
 
